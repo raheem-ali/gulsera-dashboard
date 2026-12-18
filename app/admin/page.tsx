@@ -59,6 +59,9 @@ export default function AdminOverview() {
   ];
   const recent = db.orders.slice(0, 6);
   const codHeld = db.orders.filter((o) => o.paymentStatus === "collected").reduce((a, o) => a + o.total, 0);
+  const returnRate = db.orders.length
+    ? Math.round((db.orders.filter((o) => orderStatus(o) === "returned").length / db.orders.length) * 1000) / 10
+    : 0;
 
   const stats = [
     { label: "Total sales", value: gmvYear, format: moneyShort, delta: delta(metricSeries("gmv", "year")), hint: "YTD", icon: Banknote, tone: "pink" as const, spark: spark("gmv") },
@@ -68,7 +71,7 @@ export default function AdminOverview() {
     { label: "Active sellers", value: db.sellers.filter((s) => s.status === "active").length, format: num, hint: `${pendingSellers.length} waiting for approval`, icon: BadgeCheck, tone: "amber" as const },
     { label: "Average order value", value: Math.round(ps.gmv / Math.max(1, ps.live)), format: money, hint: "after delivery fees", icon: ShoppingBag, tone: "ink" as const },
     { label: "Cash with couriers", value: codHeld * 18, format: moneyShort, hint: "to be remitted", icon: Wallet, tone: "pink" as const },
-    { label: "Return rate", value: Math.round((db.orders.filter((o) => orderStatus(o) === "returned").length / db.orders.length) * 1000) / 10, format: (n) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
+    { label: "Return rate", value: returnRate, format: (n: number) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
   ];
 
   return (
@@ -86,7 +89,7 @@ export default function AdminOverview() {
         <Card className="xl:col-span-2">
           <CardHeader title={`${m.label} statistics`} subtitle={<span className="flex items-baseline gap-2"><b className="text-[22px] font-semibold tracking-tight text-gs-ink tabular-nums">{m.fmt(total)}</b><span className={cn("text-[12.5px] font-semibold", delta(pts) >= 0 ? "text-gs-green" : "text-gs-red")}>{delta(pts) >= 0 ? "+" : ""}{delta(pts)}% vs earlier</span></span>}
             action={<div className="flex flex-wrap items-center gap-2.5"><Segmented id="metric" size="sm" value={metric} onChange={setMetric} options={(Object.keys(METRICS) as Metric[]).map((k) => ({ key: k, label: METRICS[k].label }))} /><Segmented id="range" size="sm" value={range} onChange={setRange} options={RANGES} /></div>} />
-          {loading ? <Skeleton className="h-[300px]" /> : <AreaChart key={`${metric}-${range}`} labels={pts.map((p) => p.label)} series={[{ name: m.label, color: CHART.pink, values: pts.map((p) => p.value) }]} height={300} format={m.short === moneyShort ? compact : compact} />}
+          {loading ? <Skeleton className="h-[300px]" /> : <AreaChart key={`${metric}-${range}`} labels={pts.map((p) => p.label)} series={[{ name: m.label, color: CHART.pink, values: pts.map((p) => p.value) }]} height={300} format={compact} />}
         </Card>
 
         <Card>
