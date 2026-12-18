@@ -42,7 +42,7 @@ export default function SellerOverview() {
     { label: "Cash to collect", value: stats.pendingCod, format: moneyShort, hint: "COD on open orders", icon: Truck, tone: "sky" as const },
     { label: "Live products", value: live, format: num, hint: `${products.length - live} not live`, icon: Package, tone: "ink" as const },
     { label: "Low stock", value: lowStock.length, format: num, hint: "5 or fewer left", icon: Boxes, tone: "amber" as const },
-    { label: "Shop rating", value: seller.rating, format: (n) => n.toFixed(1), hint: `${myReviews.length} published reviews`, icon: Star, tone: "pink" as const },
+    { label: "Shop rating", value: seller.rating, format: (n: number) => n.toFixed(1), hint: `${myReviews.length} published reviews`, icon: Star, tone: "pink" as const },
   ];
 
   return (
