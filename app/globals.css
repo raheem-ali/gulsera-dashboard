@@ -1,0 +1,49 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --gs-pink: #d81b60;
+  --gs-burgundy: #790d36;
+  --gs-canvas: #f6f3f4;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--gs-canvas);
+  color: #111;
+  font-family: var(--font-inter), Inter, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+::selection { background: #f8c9d9; color: #790d36; }
+:focus-visible { outline: 2px solid rgba(216, 27, 96, 0.55); outline-offset: 2px; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: none; }
+button { font-family: inherit; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+.thin-scroll { scrollbar-width: thin; scrollbar-color: #e0d6da transparent; }
+.thin-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+.thin-scroll::-webkit-scrollbar-thumb { background: #e0d6da; border-radius: 99px; }
+
+/* Texture used on the active nav pill and brand panels */
+.dots-light {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1.2px);
+  background-size: 6px 6px;
+}
+
+/* Page entrance. One quiet fade, the charts and counters carry the motion. */
+.page-in { animation: fadeIn 0.35s ease both; }
+
+/* Print: order slips and invoices */
+@media print {
+  body { background: #fff; }
+  .no-print { display: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
