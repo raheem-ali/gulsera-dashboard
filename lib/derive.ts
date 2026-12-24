@@ -1,6 +1,6 @@
 import type { Order, OrderStatus, SubOrder } from "@/lib/types";
 import { ORDER_FLOW } from "@/lib/types";
-import type { DB } from "@/lib/data/mock";
+import type { DB } from "@/lib/types";
 import { DAY, NOW } from "@/lib/utils";
 
 /** Overall order status = the slowest active shipment. */

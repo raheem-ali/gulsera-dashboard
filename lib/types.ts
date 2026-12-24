@@ -1,12 +1,11 @@
 import type { DeliverySettings } from "@/lib/data/delivery";
-import type { Product as CatalogueProduct, Seller as CatalogueSeller } from "@/lib/data/catalogue";
 
 export type Role = "admin" | "seller" | "buyer";
 
 export type OrderStatus = "placed" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled" | "returned";
 export const ORDER_FLOW: OrderStatus[] = ["placed", "confirmed", "packed", "shipped", "delivered"];
 
-export type OrderLine = { productId: string; name: string; image: string; size: string; color: string; qty: number; price: number };
+export type OrderLine = { itemId?: string; productId: string; name: string; image: string; size: string; color: string; qty: number; price: number };
 export type SubOrder = {
   id: string;
   seller: string; // seller id (slug)
@@ -76,3 +75,20 @@ export type Campaign = { id: string; name: string; placement: string; image: str
 export type Subscriber = { id: string; email: string; at: string; source: string; status: "subscribed" | "unsubscribed" };
 export type Address = { id: string; label: string; name: string; phone: string; line1: string; area: string; city: string; isDefault: boolean };
 export type CatalogueItem = { id: string; name: string; slug: string; image?: string; count: number; active: boolean; icon?: string };
+
+export type CatalogueSeller = { slug: string; name: string; city: string; about: string; orderEmail: string; logoText: string; delivery: DeliverySettings };
+export type CatalogueProduct = {
+  id: string; slug: string; name: string; price: number; compareAt?: number; images: string[]; category: string; occasions: string[]; collection?: string; seller: string;
+  sizes: string[]; colors: { name: string; hex: string }[]; stock: number; fabric: string; description: string; newArrival?: boolean; createdAt: number;
+};
+export type City = { id: string; name: string; active: boolean; cod: boolean; orders: number };
+export type Settings = {
+  siteName: string; supportEmail: string; currency: string; defaultCommission: number; cod: boolean; cardOnDelivery: boolean; jazzcash: boolean; easypaisa: boolean;
+  autoApproveProducts: boolean; payoutSchedule: string; minPayout: number; returnWindowDays: number; codFee: number;
+};
+export type Courier = { id: string; name: string; on: boolean };
+export type DB = {
+  sellers: SellerAccount[]; buyers: Buyer[]; products: ProductRow[]; orders: Order[]; reviews: Review[]; returns: ReturnRequest[]; payouts: Payout[]; tickets: Ticket[];
+  coupons: Coupon[]; notices: Record<Role, Notice[]>; audit: AuditLog[]; staff: Staff[]; slides: HeroSlide[]; campaigns: Campaign[]; subscribers: Subscriber[];
+  categories: CatalogueItem[]; occasions: CatalogueItem[]; collections: CatalogueItem[]; addresses: Address[]; cities: City[]; couriers: Courier[]; saved: string[]; settings: Settings;
+};

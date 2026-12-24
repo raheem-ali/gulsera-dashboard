@@ -2,10 +2,10 @@ import {
   LayoutDashboard, ShoppingBag, Store, Users, Shirt, RotateCcw, Layers, Image as ImageIcon, Star, CreditCard, Wallet, BarChart3, Megaphone, LifeBuoy, MapPin, ShieldCheck,
   ScrollText, Settings, Heart, Package, Boxes, Truck, BadgePercent, TrendingUp, Landmark, UserCircle, Bell, Home, Tag, Mail, type LucideIcon,
 } from "lucide-react";
+import { ME } from "@/lib/db";
 import type { Role } from "@/lib/types";
-import type { DB } from "@/lib/data/mock";
+import type { DB } from "@/lib/types";
 import { sellerStats } from "@/lib/derive";
-import { ME } from "@/lib/data/mock";
 
 export type NavChild = { label: string; href: string };
 export type NavItem = { label: string; href: string; icon: LucideIcon; badge?: number; children?: NavChild[]; hot?: string };

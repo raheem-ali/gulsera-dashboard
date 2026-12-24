@@ -1,7 +1,8 @@
 "use client";
 
 import { Heart } from "lucide-react";
-import { setDb, useDb } from "@/lib/db";
+import { commit, setDb, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
 import { SITE_URL, money } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Surface";
@@ -13,7 +14,7 @@ export default function BuyerSaved() {
   const toast = useToast();
   const loading = useDemoLoading(450);
   const items = db.saved.map((id) => db.products.find((p) => p.id === id)).filter(Boolean) as typeof db.products;
-  const remove = (id: string, name: string) => { setDb((d) => ({ ...d, saved: d.saved.filter((x) => x !== id) })); toast({ title: "Removed from saved", body: name }); };
+  const remove = (id: string, name: string) => { setDb((d) => ({ ...d, saved: d.saved.filter((x) => x !== id) })); void commit(() => api("DELETE", `/buyer/saved/${id}`)); toast({ title: "Removed from saved", body: name }); };
   const onSale = items.filter((p) => p.compareAt).length;
 
   return (

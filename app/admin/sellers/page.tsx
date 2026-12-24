@@ -19,7 +19,7 @@ export default function AdminSellers() {
   const router = useRouter();
   const toast = useToast();
   const loading = useDemoLoading();
-  const gmv = yearTotal("gmv");
+  const gmv = yearTotal(db, "gmv");
   const share = new Map(sellerShares(db).map((x) => [x.seller.id, x.share]));
   const pending = db.sellers.filter((s) => s.status === "pending");
 

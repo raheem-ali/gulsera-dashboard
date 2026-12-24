@@ -70,7 +70,7 @@ export default function PaymentsPage() {
         <StatCard label="Total COD value" value={collected + remitted + pending} format={moneyShort} icon={Banknote} tone="rose" hint="live orders" className="animate-fade-up" style={stagger(3)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Courier remittance batches" subtitle="Cash collected by each courier and not yet received." />
           {batches.length === 0 ? <p className="rounded-2xl bg-gs-greenSoft p-5 text-[14px] text-gs-green">Everything collected has been reconciled.</p> : (

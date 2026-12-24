@@ -26,13 +26,13 @@ export default function ReportsPage() {
   const m = METRICS[metric];
 
   const series = useMemo(() => ({
-    gmv: metricSeries("gmv", range), orders: metricSeries("orders", range), commission: metricSeries("commission", range), buyers: metricSeries("buyers", range),
-  }), [range]);
+    gmv: metricSeries(db, "gmv", range), orders: metricSeries(db, "orders", range), commission: metricSeries(db, "commission", range), buyers: metricSeries(db, "buyers", range),
+  }), [db, range]);
   const pts = series[metric];
   const rows: Row[] = series.gmv.map((p, i) => ({ label: p.label, sales: p.value, orders: series.orders[i].value, commission: series.commission[i].value, buyers: series.buyers[i].value }));
   const total = sum(pts);
   const best = pts.reduce((a, b) => (b.value > a.value ? b : a), pts[0]);
-  const gmvYear = yearTotal("gmv");
+  const gmvYear = yearTotal(db, "gmv");
 
   const categories = useMemo(() => {
     const c: Record<string, number> = {};
@@ -81,7 +81,7 @@ export default function ReportsPage() {
         {loading ? <Skeleton className="h-[300px]" /> : <AreaChart key={`${metric}-${range}`} labels={pts.map((p) => p.label)} series={[{ name: m.label, color: CHART.pink, values: pts.map((p) => p.value) }]} height={300} format={compact} />}
       </Card>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title="Orders and new buyers" subtitle="Per period, same scale on one axis family" />
           <BarChart key={range} labels={rows.map((r) => r.label)} series={[{ name: "Orders", color: CHART.pink, values: rows.map((r) => r.orders) }, { name: "New buyers", color: CHART.burgundy, values: rows.map((r) => r.buyers) }]} height={260} />
@@ -93,7 +93,7 @@ export default function ReportsPage() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card><CardHeader title="Top sellers" subtitle="Sales for the period" /><RankBars rows={shares.map((x) => ({ label: x.seller.name, sub: `${x.seller.commission}% commission`, value: Math.round(x.share * sum(series.gmv)) }))} format={moneyShort} /></Card>
         <Card><CardHeader title="Top cities" subtitle="Where orders were delivered" /><RankBars rows={cities} format={moneyShort} color={CHART.burgundy} /></Card>
       </div>
@@ -104,7 +104,7 @@ export default function ReportsPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title="Commission by seller" subtitle={`Estimated for the year, on ${moneyShort(gmvYear)} of sales`} action={<span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-gs-green"><TrendingUp className="h-4 w-4" />Take rate {((yearTotal("commission") / gmvYear) * 100).toFixed(1)}%</span>} />
+        <CardHeader title="Commission by seller" subtitle={`Estimated for the year, on ${moneyShort(gmvYear)} of sales`} action={<span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-gs-green"><TrendingUp className="h-4 w-4" />Take rate {((yearTotal(db, "commission") / gmvYear) * 100).toFixed(1)}%</span>} />
         <div className="thin-scroll overflow-x-auto">
           <table className="w-full min-w-[520px] text-left text-[13.5px]">
             <thead><tr className="border-b border-gs-line text-[12px] font-semibold text-gs-muted"><th className="py-2.5">Seller</th><th className="py-2.5 text-right">Rate</th><th className="py-2.5 text-right">Sales</th><th className="py-2.5 text-right">Commission</th></tr></thead>

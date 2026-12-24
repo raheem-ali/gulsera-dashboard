@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Building2, Home, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
-import { add, patch, remove, setDb, uid, useDb } from "@/lib/db";
+import { add, commit, patch, remove, setDb, uid, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
 import { CITIES } from "@/lib/data/delivery";
 import type { Address } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -13,7 +14,7 @@ import { Field, Input, Select, Toggle } from "@/components/ui/Form";
 import { Badge, EmptyState, Skeleton, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { stagger } from "@/components/ui/Bits";
 
-const blank: Address = { id: "", label: "Home", name: "Ayesha Malik", phone: "", line1: "", area: "", city: "Lahore", isDefault: false };
+const blank: Address = { id: "", label: "Home", name: "", phone: "", line1: "", area: "", city: "", isDefault: false };
 const iconFor = (l: string) => (/office|work/i.test(l) ? Building2 : /home/i.test(l) ? Home : Users);
 
 export default function BuyerAddresses() {
@@ -25,7 +26,7 @@ export default function BuyerAddresses() {
   const [err, setErr] = useState<Record<string, string>>({});
   const set = (k: keyof Address, v: string | boolean) => setForm((f) => (f ? { ...f, [k]: v } : f));
 
-  const makeDefault = (id: string) => { setDb((d) => ({ ...d, addresses: d.addresses.map((a) => ({ ...a, isDefault: a.id === id })) })); toast({ title: "Default address updated" }); };
+  const makeDefault = (id: string) => { setDb((d) => ({ ...d, addresses: d.addresses.map((a) => ({ ...a, isDefault: a.id === id })) })); void commit(() => api("POST", `/buyer/addresses/${id}/default`)); toast({ title: "Default address updated" }); };
   const save = () => {
     if (!form) return;
     const e: Record<string, string> = {};

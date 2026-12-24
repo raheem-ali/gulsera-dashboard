@@ -1,9 +1,9 @@
 "use client";
 
+import { useAuth } from "@/lib/auth";
 import { useState } from "react";
 import { MessageSquareText, PenLine } from "lucide-react";
-import { add, uid, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, add, uid, useDb } from "@/lib/db";
 import { NOW, fmtDate } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader } from "@/components/ui/Surface";
@@ -14,10 +14,10 @@ import { Stars, Thumb, stagger } from "@/components/ui/Bits";
 import { StarPicker, sellerNameOf, useMyOrders } from "@/components/buyer/parts";
 
 type ToReview = { productId: string; name: string; image: string; seller: string; orderId: string };
-const MY_NAME = "Ayesha Malik";
 
 export default function BuyerReviews() {
   const db = useDb();
+  const MY_NAME = useAuth().me!.name;
   const orders = useMyOrders();
   const toast = useToast();
   const loading = useDemoLoading(450);

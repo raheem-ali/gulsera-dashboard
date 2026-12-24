@@ -1,13 +1,9 @@
 "use client";
 
-import { add, uid } from "@/lib/db";
-import { NOW } from "@/lib/utils";
 import { Avatar } from "@/components/ui/Bits";
 
-/** Writes an entry to the audit log as the signed-in admin. API: POST /audit (done server-side in Laravel). */
-export function logAudit(action: string, target: string) {
-  add("audit", { id: uid("a"), actor: "Amina Rahman", role: "Super admin", action, target, at: new Date(NOW).toISOString(), ip: "39.40.12.100" });
-}
+/** The server writes the audit log itself on every action. Kept so screens can still call it. */
+export function logAudit(_action: string, _target: string) { /* recorded by Laravel */ }
 
 /** Downloads a real CSV file from rows of cells. */
 export function downloadCsv(filename: string, header: string[], rows: (string | number)[][]) {

@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowLeft, FileText, LifeBuoy, MapPin, Phone, RotateCcw, ShoppingBag, Truck, XCircle } from "lucide-react";
-import { patch, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, patch, useDb } from "@/lib/db";
 import { orderStatus } from "@/lib/derive";
 import type { OrderLine, SubOrder } from "@/lib/types";
 import { NOW, fmtDate, money } from "@/lib/utils";

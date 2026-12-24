@@ -6,9 +6,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Bell, ChevronDown, ChevronRight, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, Settings, Sparkles, X } from "lucide-react";
 import type { Role } from "@/lib/types";
-import { IDENTITIES, useAuth } from "@/lib/auth";
-import { markNoticesRead, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { useAuth } from "@/lib/auth";
+import { ME, markLoaded, markNoticesRead, useDb, useLoaded } from "@/lib/db";
+import { loadLive } from "@/lib/live";
 import { cn, relTime, SITE_URL } from "@/lib/utils";
 import { sellerStats } from "@/lib/derive";
 import { navFor, ROLE_LABEL, type NavGroup } from "./nav";
@@ -19,18 +19,35 @@ import { Ring } from "@/components/charts/Charts";
 import { CommandPalette } from "./CommandPalette";
 import { Skeleton } from "@/components/ui/Feedback";
 
-const STRIP: Record<Role, string[]> = {
-  admin: ["Review new seller applications before they go live", "COD remittances are reconciled every working day", "Festive sale campaign is live on the home page"],
-  seller: ["Festive sale is live. Add your offers in Promotions", "Payouts run every 15 days, next one on 31 Dec", "Set a delivery charge for each city in Delivery charges"],
-  buyer: ["Shop from independent boutiques in a single cart", "Cash on delivery available across Pakistan", "New festive arrivals every week"],
-};
+/** Short, true notes for the top strip, worked out from the live data. Empty means no strip. */
+function useStrip(role: Role): string[] {
+  const db = useDb();
+  const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : []);
+  if (role === "admin") return [
+    ...n(db.sellers.filter((s) => s.status === "pending").length, "seller application is waiting for review", "seller applications are waiting for review"),
+    ...n(db.products.filter((p) => p.status === "pending").length, "product is waiting for review", "products are waiting for review"),
+    ...n(db.returns.filter((r) => r.status === "requested").length, "return request needs a decision", "return requests need a decision"),
+    ...n(db.tickets.filter((t) => t.status === "open").length, "support ticket is open", "support tickets are open"),
+  ];
+  if (role === "seller") return [
+    ...n(db.orders.flatMap((o) => o.subs).filter((s) => s.seller === ME.seller && s.status === "placed").length, "new order is waiting for you to confirm", "new orders are waiting for you to confirm"),
+    ...n(db.returns.filter((r) => r.seller === ME.seller && r.status === "requested").length, "return request needs a reply", "return requests need a reply"),
+    ...n(db.products.filter((p) => p.seller === ME.seller && p.status === "active" && p.stock > 0 && p.stock <= 5).length, "product is low on stock", "products are low on stock"),
+  ];
+  return [
+    ...n(db.orders.flatMap((o) => o.subs).filter((s) => ["confirmed", "packed", "shipped"].includes(s.status)).length, "parcel is on its way to you", "parcels are on their way to you"),
+    ...n(db.tickets.filter((t) => t.status === "open").length, "support conversation is open", "support conversations are open"),
+  ];
+}
 
 function Strip({ role }: { role: Role }) {
+  const lines = useStrip(role);
   const [i, setI] = useState(0);
-  useEffect(() => { const t = setInterval(() => setI((n) => (n + 1) % STRIP[role].length), 4200); return () => clearInterval(t); }, [role]);
+  useEffect(() => { if (lines.length < 2) return; const t = setInterval(() => setI((k) => k + 1), 4200); return () => clearInterval(t); }, [lines.length]);
+  if (!lines.length) return null;
   return (
     <div className="no-print flex h-8 items-center justify-center overflow-hidden bg-gs-burgundy px-4 text-[12px] text-white">
-      <span key={i} className="flex animate-fade-up items-center gap-2 font-medium"><Sparkles className="h-3.5 w-3.5 text-gs-blushDeep" />{STRIP[role][i]}</span>
+      <span key={i % lines.length} className="flex animate-fade-up items-center gap-2 font-medium"><Sparkles className="h-3.5 w-3.5 text-gs-blushDeep" />{lines[i % lines.length]}</span>
     </div>
   );
 }
@@ -116,10 +133,11 @@ function SidebarFooter({ role }: { role: Role }) {
     );
   }
   const pending = db.sellers.filter((s) => s.status === "pending").length;
+  const products = db.products.filter((p) => p.status === "pending").length;
   return (
     <div className="m-3 mt-0 rounded-2xl bg-gs-ivory p-3.5">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-gs-ink"><span className="relative flex h-2.5 w-2.5"><span className="absolute inline-flex h-full w-full animate-ping2 rounded-full bg-gs-green" /><span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-gs-green" /></span>All systems normal</p>
-      <p className="mt-1 text-[11.5px] text-gs-muted">{pending} seller applications waiting for review.</p>
+      <p className="text-[13px] font-semibold text-gs-ink">Waiting for review</p>
+      <p className="mt-1 text-[11.5px] text-gs-muted">{pending} seller {pending === 1 ? "application" : "applications"}, {products} {products === 1 ? "product" : "products"}.</p>
     </div>
   );
 }
@@ -166,18 +184,17 @@ function Notifications({ role }: { role: Role }) {
 }
 
 function ProfileMenu({ role }: { role: Role }) {
-  const { signOut, adopt } = useAuth();
+  const { signOut, me: auth } = useAuth();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
-  const me = IDENTITIES[role];
+  const me = auth!;
   useEffect(() => {
     if (!open) return;
     const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
     document.addEventListener("mousedown", h);
     return () => document.removeEventListener("mousedown", h);
   }, [open]);
-  const roles: Role[] = ["buyer", "seller", "admin"];
   return (
     <div ref={ref} className="relative">
       <button onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex items-center gap-2.5 rounded-2xl bg-white py-1.5 pl-1.5 pr-3 shadow-card transition active:scale-[.98]">
@@ -189,14 +206,6 @@ function ProfileMenu({ role }: { role: Role }) {
         {open && (
           <motion.div initial={{ opacity: 0, y: -8, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.98 }} transition={{ duration: 0.16 }} className="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right overflow-hidden rounded-3xl border border-gs-line bg-white shadow-pop">
             <div className="flex items-center gap-3 border-b border-gs-line px-5 py-4"><Avatar name={me.name} size={42} /><div className="min-w-0"><p className="truncate text-[14px] font-semibold">{me.name}</p><p className="truncate text-[12px] text-gs-muted">{me.email}</p></div></div>
-            <div className="border-b border-gs-line p-3">
-              <p className="px-2 pb-2 text-[11.5px] font-semibold text-gs-faint">Preview as</p>
-              <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-gs-ivory p-1">
-                {roles.map((r) => (
-                  <button key={r} onClick={() => { adopt(r); setOpen(false); router.push(`/${r}`); }} className={cn("rounded-lg py-1.5 text-[12.5px] font-medium transition", r === role ? "bg-white text-gs-pink shadow-sm" : "text-gs-muted hover:text-gs-ink")}>{ROLE_LABEL[r]}</button>
-                ))}
-              </div>
-            </div>
             <Link href={`/${role}/settings`} onClick={() => setOpen(false)} className="flex items-center gap-3 px-5 py-3 text-[13.5px] hover:bg-gs-blush/40"><Settings className="h-4 w-4" />{role === "admin" ? "System settings" : "Account settings"}</Link>
             <button onClick={signOut} className="flex w-full items-center gap-3 px-5 py-3 text-left text-[13.5px] text-gs-red hover:bg-gs-redSoft"><LogOut className="h-4 w-4" />Sign out</button>
           </motion.div>
@@ -210,14 +219,18 @@ export default function Shell({ role, children }: { role: Role; children: React.
   const path = usePathname();
   const router = useRouter();
   const db = useDb();
-  const { me, ready, adopt } = useAuth();
+  const { me, ready } = useAuth();
+  const loaded = useLoaded();
+  const [loadErr, setLoadErr] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [palette, setPalette] = useState(false);
   const groups = useMemo(() => navFor(role, db), [role, db]);
 
   useEffect(() => { if (ready && !me) router.replace("/login"); }, [ready, me, router]);
-  useEffect(() => { if (ready && me && me.role !== role) adopt(role); }, [ready, me, role, adopt]);
+  useEffect(() => { if (ready && me && me.role !== role) router.replace(`/${me.role}`); }, [ready, me, role, router]);
+  const fetchAll = () => { setLoadErr(""); loadLive(role).then(() => markLoaded(true)).catch((e: Error) => setLoadErr(e.message)); };
+  useEffect(() => { if (ready && me && me.role === role && !loaded) fetchAll(); }, [ready, me, role]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setMobile(false), [path]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v); } };
@@ -274,7 +287,7 @@ export default function Shell({ role, children }: { role: Role; children: React.
               <ProfileMenu role={role} />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{children}</main>
+          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{loadErr ? <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-card"><p className="text-[16px] font-semibold">We could not load your dashboard</p><p className="mt-2 text-[13.5px] text-gs-muted">{loadErr}</p><Button className="mt-5" onClick={fetchAll}>Try again</Button></div> : !loaded ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div> : children}</main>
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} role={role} items={flat} />

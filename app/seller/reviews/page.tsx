@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useMemo, useState } from "react";
 import { MessageSquare, Star } from "lucide-react";
 import { patch } from "@/lib/db";
@@ -10,7 +11,7 @@ import { Segmented, Textarea } from "@/components/ui/Form";
 import { EmptyState, Progress, Skeleton, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { Avatar, Stars, Thumb, stagger } from "@/components/ui/Bits";
 import { CountUp } from "@/components/ui/Surface";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 export default function SellerReviews() {
   const { db, seller } = useMine();
@@ -20,7 +21,7 @@ export default function SellerReviews() {
   const [replying, setReplying] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
 
-  const all = useMemo(() => db.reviews.filter((r) => r.seller === SELLER && r.status === "published"), [db.reviews]);
+  const all = useMemo(() => db.reviews.filter((r) => r.seller === ME.seller && r.status === "published"), [db.reviews]);
   const avg = all.length ? all.reduce((n, r) => n + r.rating, 0) / all.length : 0;
   const dist = [5, 4, 3, 2, 1].map((n) => ({ n, c: all.filter((r) => r.rating === n).length }));
   const shown = all.filter((r) => filter === "all" || (filter === "unanswered" ? !r.reply : r.rating === Number(filter)));

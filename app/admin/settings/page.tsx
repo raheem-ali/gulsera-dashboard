@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Bell, KeyRound, Percent, RotateCcw, Save, Settings2, ShieldCheck, Smartphone } from "lucide-react";
-import { setDb, useDb } from "@/lib/db";
-import type { DB } from "@/lib/data/mock";
+import { commit, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
+import type { DB } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, PageHeader } from "@/components/ui/Surface";
 import { Field, Input, Select, Tabs, Toggle } from "@/components/ui/Form";
@@ -11,8 +12,8 @@ import { Callout, useToast } from "@/components/ui/Feedback";
 import { logAudit } from "@/components/admin2/helpers";
 
 type Settings = DB["settings"];
-type Tab = "general" | "commerce" | "notifications" | "security";
-const TABS: { key: Tab; label: string }[] = [{ key: "general", label: "General" }, { key: "commerce", label: "Commerce" }, { key: "notifications", label: "Notifications" }, { key: "security", label: "Security" }];
+type Tab = "general" | "commerce" | "security";
+const TABS: { key: Tab; label: string }[] = [{ key: "general", label: "General" }, { key: "commerce", label: "Commerce" }, { key: "security", label: "Password" }];
 
 function Group({ icon: Icon, title, text, children }: { icon: typeof Bell; title: string; text: string; children: React.ReactNode }) {
   return (
@@ -28,16 +29,18 @@ export default function SettingsPage() {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>("general");
   const [draft, setDraft] = useState<Settings>(db.settings);
-  const [notify, setNotify] = useState({ seller: true, payout: true, returns: true, flagged: true, digest: false });
-  const [sec, setSec] = useState({ twoFactor: true, sessionTimeout: "30", ipAlerts: true });
+  const [pw, setPw] = useState({ current: "", next: "", again: "" });
   const dirty = JSON.stringify(draft) !== JSON.stringify(db.settings);
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setDraft((d) => ({ ...d, [k]: v }));
   const num = (v: string) => (v === "" ? 0 : Number(v));
 
   const save = () => {
     if (!draft.siteName.trim() || !/^\S+@\S+\.\S+$/.test(draft.supportEmail)) { toast({ title: "Check the general settings", body: "Add a store name and a valid support email.", tone: "error" }); setTab("general"); return; }
-    setDb((d) => ({ ...d, settings: { ...d.settings, ...draft } }));
-    logAudit("Changed settings", "Marketplace settings");
+    void commit(() => api("PUT", "/admin/settings", {
+      site_name: draft.siteName, support_email: draft.supportEmail, commission_default: draft.defaultCommission, return_window_days: draft.returnWindowDays, min_payout: draft.minPayout,
+      payout_schedule: draft.payoutSchedule, auto_approve_products: draft.autoApproveProducts, cod_enabled: draft.cod, card_on_delivery_enabled: draft.cardOnDelivery,
+      jazzcash_enabled: draft.jazzcash, easypaisa_enabled: draft.easypaisa, cod_fee: draft.codFee,
+    }));
     toast({ title: "Settings saved", body: "New orders will use these values." });
   };
 
@@ -80,33 +83,16 @@ export default function SettingsPage() {
           </>
         )}
 
-        {tab === "notifications" && (
-          <Group icon={Bell} title="Email alerts for the team" text="Sent to everyone with access to the relevant area.">
-            <Toggle label="New seller applications" checked={notify.seller} onChange={(v) => setNotify({ ...notify, seller: v })} />
-            <Toggle label="Payouts waiting for approval" checked={notify.payout} onChange={(v) => setNotify({ ...notify, payout: v })} />
-            <Toggle label="Return requests" checked={notify.returns} onChange={(v) => setNotify({ ...notify, returns: v })} />
-            <Toggle label="Flagged reviews and products" checked={notify.flagged} onChange={(v) => setNotify({ ...notify, flagged: v })} />
-            <Toggle label="Daily summary at 9 am" description="Orders, sales and open tickets from yesterday" checked={notify.digest} onChange={(v) => setNotify({ ...notify, digest: v })} />
-            <Callout tone="info" title="Saved in this preview only">Alert preferences will be stored per team member once Laravel is connected.</Callout>
-          </Group>
-        )}
 
         {tab === "security" && (
-          <>
-            <Group icon={Smartphone} title="Sign-in protection" text="Applies to everyone on the team.">
-              <Toggle label="Require two-step verification" description="A code from an authenticator app at every sign-in" checked={sec.twoFactor} onChange={(v) => setSec({ ...sec, twoFactor: v })} />
-              <Toggle label="Alert me about new locations" description="Email when someone signs in from a new IP address" checked={sec.ipAlerts} onChange={(v) => setSec({ ...sec, ipAlerts: v })} />
-              <Field label="Sign out after inactivity"><Select value={sec.sessionTimeout} onChange={(e) => setSec({ ...sec, sessionTimeout: e.target.value })}><option value="15">15 minutes</option><option value="30">30 minutes</option><option value="60">1 hour</option><option value="240">4 hours</option></Select></Field>
-            </Group>
-            <Group icon={KeyRound} title="Change your password" text="Use at least 10 characters.">
-              <div className="grid grid-cols-1 gap-4  sm:grid-cols-2">
-                <Field label="Current password" className="sm:col-span-2"><Input type="password" autoComplete="current-password" /></Field>
-                <Field label="New password"><Input type="password" autoComplete="new-password" /></Field>
-                <Field label="Confirm new password"><Input type="password" autoComplete="new-password" /></Field>
-              </div>
-              <Button variant="secondary" onClick={() => toast({ title: "Password change needs the backend", body: "This form will work once Laravel sign-in is connected.", tone: "info" })}>Update password</Button>
-            </Group>
-          </>
+          <Group icon={KeyRound} title="Change your password" text="Use at least 8 characters.">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Current password" className="sm:col-span-2"><Input type="password" autoComplete="current-password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} /></Field>
+              <Field label="New password"><Input type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
+              <Field label="Confirm new password"><Input type="password" autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} /></Field>
+            </div>
+            <Button variant="secondary" disabled={pw.next.length < 8 || pw.next !== pw.again || !pw.current} onClick={() => api("POST", "/password", { current: pw.current, password: pw.next, password_confirmation: pw.again }).then(() => { setPw({ current: "", next: "", again: "" }); toast({ title: "Password updated" }); }).catch((e: Error) => toast({ title: "Password not changed", body: e.message, tone: "error" }))}>Update password</Button>
+          </Group>
         )}
       </div>
 

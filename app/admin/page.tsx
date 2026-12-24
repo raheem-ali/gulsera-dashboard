@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/lib/auth";
 import { useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, Banknote, Download, LifeBuoy, Percent, RotateCcw, ShoppingBag, Shirt, Star, Store, Users, Wallet } from "lucide-react";
 import { useDb } from "@/lib/db";
 import { METRICS, heat, metricSeries, sellerShares, yearTotal, type Metric } from "@/lib/analytics";
 import { delta, RANGES, sum, type Range } from "@/lib/data/series";
 import { orderStatus, platformStats } from "@/lib/derive";
-import { cn, compact, fmtDate, money, moneyShort, num, relTime } from "@/lib/utils";
+import { cn, compact, fmtDate, money, moneyShort, num, relTime, greeting } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, PageHeader, StatCard } from "@/components/ui/Surface";
 import { Segmented } from "@/components/ui/Form";
@@ -19,6 +20,7 @@ import type { OrderStatus } from "@/lib/types";
 const STATUS_COLORS: Record<string, string> = { delivered: CHART.pink, shipped: CHART.burgundy, packed: CHART.rose, confirmed: CHART.ink, placed: CHART.green, cancelled: CHART.grey };
 
 export default function AdminOverview() {
+  const { me } = useAuth();
   const db = useDb();
   const toast = useToast();
   const loading = useDemoLoading();
@@ -26,11 +28,11 @@ export default function AdminOverview() {
   const [range, setRange] = useState<Range>("year");
 
   const m = METRICS[metric];
-  const pts = useMemo(() => metricSeries(metric, range), [metric, range]);
+  const pts = useMemo(() => metricSeries(db, metric, range), [db, metric, range]);
   const total = sum(pts);
   const ps = platformStats(db);
-  const gmvYear = yearTotal("gmv");
-  const spark = (k: Metric) => metricSeries(k, "6m").map((p) => p.value);
+  const gmvYear = yearTotal(db, "gmv");
+  const spark = (k: Metric) => metricSeries(db, k, "6m").map((p) => p.value);
 
   const byStatus = useMemo(() => {
     const c: Record<string, number> = {};
@@ -46,7 +48,7 @@ export default function AdminOverview() {
     return Object.entries(c).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([k, v]) => ({ label: k, value: Math.round((v / t) * gmvYear) }));
   }, [db.orders, gmvYear]);
   const topProducts = useMemo(() => [...db.products].filter((p) => p.status === "active").sort((a, b) => b.sold * b.price - a.sold * a.price).slice(0, 5), [db.products]);
-  const heatData = useMemo(() => heat(7), []);
+  const heatData = useMemo(() => heat(db), [db]);
 
   const pendingSellers = db.sellers.filter((s) => s.status === "pending");
   const attention = [
@@ -59,24 +61,21 @@ export default function AdminOverview() {
   ];
   const recent = db.orders.slice(0, 6);
   const codHeld = db.orders.filter((o) => o.paymentStatus === "collected").reduce((a, o) => a + o.total, 0);
-  const returnRate = db.orders.length
-    ? Math.round((db.orders.filter((o) => orderStatus(o) === "returned").length / db.orders.length) * 1000) / 10
-    : 0;
 
   const stats = [
-    { label: "Total sales", value: gmvYear, format: moneyShort, delta: delta(metricSeries("gmv", "year")), hint: "YTD", icon: Banknote, tone: "pink" as const, spark: spark("gmv") },
-    { label: "Gulsera commission", value: yearTotal("commission"), format: moneyShort, delta: delta(metricSeries("commission", "year")), hint: "YTD", icon: Percent, tone: "rose" as const, spark: spark("commission") },
-    { label: "Orders", value: yearTotal("orders"), format: num, delta: delta(metricSeries("orders", "year")), hint: "YTD", icon: ShoppingBag, tone: "green" as const, spark: spark("orders") },
-    { label: "New buyers", value: yearTotal("buyers"), format: num, delta: delta(metricSeries("buyers", "year")), hint: "YTD", icon: Users, tone: "sky" as const, spark: spark("buyers") },
+    { label: "Total sales", value: gmvYear, format: moneyShort, delta: delta(metricSeries(db, "gmv", "year")), hint: "YTD", icon: Banknote, tone: "pink" as const, spark: spark("gmv") },
+    { label: "Gulsera commission", value: yearTotal(db, "commission"), format: moneyShort, delta: delta(metricSeries(db, "commission", "year")), hint: "YTD", icon: Percent, tone: "rose" as const, spark: spark("commission") },
+    { label: "Orders", value: yearTotal(db, "orders"), format: num, delta: delta(metricSeries(db, "orders", "year")), hint: "YTD", icon: ShoppingBag, tone: "green" as const, spark: spark("orders") },
+    { label: "New buyers", value: yearTotal(db, "buyers"), format: num, delta: delta(metricSeries(db, "buyers", "year")), hint: "YTD", icon: Users, tone: "sky" as const, spark: spark("buyers") },
     { label: "Active sellers", value: db.sellers.filter((s) => s.status === "active").length, format: num, hint: `${pendingSellers.length} waiting for approval`, icon: BadgeCheck, tone: "amber" as const },
     { label: "Average order value", value: Math.round(ps.gmv / Math.max(1, ps.live)), format: money, hint: "after delivery fees", icon: ShoppingBag, tone: "ink" as const },
-    { label: "Cash with couriers", value: codHeld * 18, format: moneyShort, hint: "to be remitted", icon: Wallet, tone: "pink" as const },
-    { label: "Return rate", value: returnRate, format: (n: number) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
+    { label: "Cash with couriers", value: codHeld, format: moneyShort, hint: "to be remitted", icon: Wallet, tone: "pink" as const },
+    { label: "Return rate", value: Math.round((db.returns.length / Math.max(1, db.orders.filter((o) => orderStatus(o) === "delivered").length)) * 1000) / 10, format: (n: number) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
   ];
 
   return (
     <div>
-      <PageHeader title="Good evening, Amina" description={`Here is how Gulsera is doing today, ${fmtDate(Date.UTC(2026, 11, 17), { weekday: "long", day: "numeric", month: "long" })}.`}
+      <PageHeader title={greeting(me?.name)} description={`Here is how Gulsera is doing today, ${fmtDate(Date.now(), { weekday: "long", day: "numeric", month: "long" })}.`}
         actions={<><Button variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => toast({ title: "Report is being prepared", body: "We will email the CSV when it is ready.", tone: "info" })}>Export report</Button><Button href="/admin/reports" iconRight={<ArrowRight className="h-4 w-4" />}>Open reports</Button></>} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -85,15 +84,15 @@ export default function AdminOverview() {
           : <StatCard key={s.label} {...s} style={stagger(i, 60)} className="animate-fade-up" />)}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title={`${m.label} statistics`} subtitle={<span className="flex items-baseline gap-2"><b className="text-[22px] font-semibold tracking-tight text-gs-ink tabular-nums">{m.fmt(total)}</b><span className={cn("text-[12.5px] font-semibold", delta(pts) >= 0 ? "text-gs-green" : "text-gs-red")}>{delta(pts) >= 0 ? "+" : ""}{delta(pts)}% vs earlier</span></span>}
             action={<div className="flex flex-wrap items-center gap-2.5"><Segmented id="metric" size="sm" value={metric} onChange={setMetric} options={(Object.keys(METRICS) as Metric[]).map((k) => ({ key: k, label: METRICS[k].label }))} /><Segmented id="range" size="sm" value={range} onChange={setRange} options={RANGES} /></div>} />
-          {loading ? <Skeleton className="h-[300px]" /> : <AreaChart key={`${metric}-${range}`} labels={pts.map((p) => p.label)} series={[{ name: m.label, color: CHART.pink, values: pts.map((p) => p.value) }]} height={300} format={compact} />}
+          {loading ? <Skeleton className="h-[300px]" /> : <AreaChart key={`${metric}-${range}`} labels={pts.map((p) => p.label)} series={[{ name: m.label, color: CHART.pink, values: pts.map((p) => p.value) }]} height={300} format={m.short === moneyShort ? compact : compact} />}
         </Card>
 
         <Card>
-          <CardHeader title="Orders by status" subtitle={`${db.orders.length} orders in the latest sample`} />
+          <CardHeader title="Orders by status" subtitle={`${db.orders.length} orders`} />
           <Donut parts={byStatus} total={db.orders.length} centerLabel="orders" size={188} />
           <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-2.5">
             {byStatus.map((p) => <div key={p.name} className="flex items-center justify-between text-[13px]"><span className="flex items-center gap-2 text-gs-ink"><span className="h-2.5 w-2.5 rounded-full" style={{ background: p.color }} />{p.name}</span><b className="tabular-nums">{p.value}</b></div>)}
@@ -101,7 +100,7 @@ export default function AdminOverview() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader title="Needs your attention" subtitle="Clear these to keep sellers and shoppers happy" />
           <ul className="-mx-2 space-y-1">
@@ -128,7 +127,7 @@ export default function AdminOverview() {
         </Card>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card pad={false} className="xl:col-span-2">
           <div className="p-5 pb-3 md:p-6 md:pb-3"><CardHeader className="!mb-0" title="Recent orders" action={<Link href="/admin/orders" className="text-[13px] font-semibold text-gs-pink hover:underline">View all</Link>} /></div>
           <div className="thin-scroll overflow-x-auto">

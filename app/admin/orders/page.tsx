@@ -39,8 +39,8 @@ export default function AdminOrders() {
       <div className="mb-6 grid grid-cols-2 gap-4 xl:grid-cols-4">
         <StatCard label="To confirm" value={count((o) => st(o) === "placed")} format={String} icon={PackageCheck} tone="amber" hint="waiting for shops" className="animate-fade-up" style={stagger(0)} />
         <StatCard label="In transit" value={count((o) => st(o) === "shipped")} format={String} icon={Truck} tone="pink" hint="with couriers" className="animate-fade-up" style={stagger(1)} />
-        <StatCard label="Delivered" value={count((o) => st(o) === "delivered")} format={String} icon={CheckCircle2} tone="green" hint="latest sample" className="animate-fade-up" style={stagger(2)} />
-        <StatCard label="Cancelled or returned" value={count((o) => ["cancelled", "returned"].includes(st(o)))} format={String} icon={XCircle} tone="rose" hint="latest sample" className="animate-fade-up" style={stagger(3)} />
+        <StatCard label="Delivered" value={count((o) => st(o) === "delivered")} format={String} icon={CheckCircle2} tone="green" className="animate-fade-up" style={stagger(2)} />
+        <StatCard label="Cancelled or returned" value={count((o) => ["cancelled", "returned"].includes(st(o)))} format={String} icon={XCircle} tone="rose" className="animate-fade-up" style={stagger(3)} />
       </div>
       <Card pad={false} className="pt-5">
         <DataTable rows={db.orders} columns={columns} rowKey={(o) => o.id} loading={loading} selectable pageSize={10} onRowClick={(o) => router.push(`/admin/orders/${o.id}`)}

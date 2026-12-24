@@ -13,7 +13,7 @@ type Cmd = { id: string; label: string; hint: string; run: () => void; icon: Rea
 
 export function CommandPalette({ open, onClose, role, items }: { open: boolean; onClose: () => void; role: Role; items: { label: string; href: string }[] }) {
   const router = useRouter();
-  const { signOut, adopt } = useAuth();
+  const { signOut } = useAuth();
   const [q, setQ] = useState("");
   const [idx, setIdx] = useState(0);
   const input = useRef<HTMLInputElement>(null);
@@ -22,10 +22,9 @@ export function CommandPalette({ open, onClose, role, items }: { open: boolean; 
     const go = (href: string) => () => { router.push(href); };
     const list: Cmd[] = items.map((i) => ({ id: i.href, label: i.label, hint: "Go to page", run: go(i.href), icon: <CornerDownLeft className="h-4 w-4" /> }));
     list.push({ id: "store", label: "Open Gulsera store", hint: "New tab", run: () => window.open(SITE_URL, "_blank"), icon: <ExternalLink className="h-4 w-4" /> });
-    (["buyer", "seller", "admin"] as Role[]).filter((r) => r !== role).forEach((r) => list.push({ id: `as-${r}`, label: `Preview as ${ROLE_LABEL[r]}`, hint: "Switch dashboard", run: () => { adopt(r); router.push(`/${r}`); }, icon: <UserRound className="h-4 w-4" /> }));
     list.push({ id: "out", label: "Sign out", hint: "End session", run: signOut, icon: <LogOut className="h-4 w-4" /> });
     return list;
-  }, [items, role, router, signOut, adopt]);
+  }, [items, role, router, signOut]);
 
   const shown = cmds.filter((c) => c.label.toLowerCase().includes(q.trim().toLowerCase()));
   useEffect(() => { if (open) { setQ(""); setIdx(0); setTimeout(() => input.current?.focus(), 30); } }, [open]);

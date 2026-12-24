@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { ArrowDown, ArrowUp, Eye, Megaphone, MousePointerClick, Pencil, Plus, Sparkles, Star, Trash2 } from "lucide-react";
-import { add, patch, remove, setDb, uid, useDb } from "@/lib/db";
+import { add, commit, patch, remove, setDb, uid, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
 import type { Campaign, HeroSlide } from "@/lib/types";
 import { cn, fmtDate, money, num } from "@/lib/utils";
 import { Button, IconButton } from "@/components/ui/Button";
@@ -53,6 +54,7 @@ export default function HomepageCms() {
       [next[i], next[j]] = [next[j], next[i]];
       return { ...d, slides: next };
     });
+    void commit(() => api("POST", "/admin/reorder/slides", { ids: (() => { const a = [...db.slides]; const i = a.findIndex((s) => s.id === id); const j = i + dir; if (i < 0 || j < 0 || j >= a.length) return a.map((s) => Number(s.id)); [a[i], a[j]] = [a[j], a[i]]; return a.map((s) => Number(s.id)); })() }));
     toast({ title: "Slide order saved", body: "The home page carousel follows this order." });
     logAudit("Reordered hero slides", "Homepage");
   };
@@ -70,7 +72,7 @@ export default function HomepageCms() {
         <StatCard label="Deals of the day" value={deals.length} format={num} icon={Star} tone="amber" hint="featured products" className="animate-fade-up" style={stagger(3)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-5">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-5">
         <Card className="xl:col-span-3">
           <CardHeader title="Hero preview" subtitle="How the first screen looks to shoppers. Pick a slide to preview it." />
           {shown ? <SlidePreview slide={shown} /> : <EmptyState icon={Sparkles} title="No slides yet" text="Add a hero slide to fill the top of the home page." />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useState } from "react";
 import { ArrowDownToLine, Banknote, Clock, Download, Landmark, Wallet } from "lucide-react";
 import { add, uid } from "@/lib/db";
@@ -13,7 +14,7 @@ import { Modal } from "@/components/ui/Overlay";
 import { KeyValue } from "@/components/ui/Bits";
 import { Skeleton, StatusBadge, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { Donut, CHART } from "@/components/charts/Charts";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 export default function SellerEarnings() {
   const { db, seller, stats } = useMine();
@@ -21,7 +22,7 @@ export default function SellerEarnings() {
   const loading = useDemoLoading(450);
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState("");
-  const mine = db.payouts.filter((p) => p.seller === SELLER);
+  const mine = db.payouts.filter((p) => p.seller === ME.seller);
   const paid = mine.filter((p) => p.status === "paid").reduce((n, p) => n + p.amount, 0);
   const inFlight = mine.filter((p) => p.status !== "paid" && p.status !== "failed").reduce((n, p) => n + p.amount, 0);
   const available = Math.max(0, Math.round(stats.net * 0.62) - inFlight);
@@ -31,7 +32,7 @@ export default function SellerEarnings() {
 
   const request = () => {
     if (!valid) return;
-    add("payouts", { id: uid("PO-"), seller: SELLER, amount: amt, fee: 0, status: "pending", method: seller.payoutMethod, period: "On request", createdAt: new Date(NOW).toISOString(), orders: 0 });
+    add("payouts", { id: uid("PO-"), seller: ME.seller, amount: amt, fee: 0, status: "pending", method: seller.payoutMethod, period: "On request", createdAt: new Date(NOW).toISOString(), orders: 0 });
     toast({ title: "Payout requested", body: `${money(amt)} will be sent to ${seller.payoutMethod}.` });
     setOpen(false); setAmount("");
   };
@@ -60,7 +61,7 @@ export default function SellerEarnings() {
         </>}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-[1fr_380px]">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-[1fr_380px]">
         <Card pad={false} className="pt-5 md:pt-6"><div className="px-5 md:px-6"><CardHeader title="Payout history" /></div>
           <DataTable rows={mine} rowKey={(p) => p.id} columns={cols} loading={loading} pageSize={6} tabs={[{ key: "all", label: "All", match: () => true }, { key: "open", label: "Open", match: (p) => p.status === "pending" || p.status === "processing" }, { key: "paid", label: "Paid", match: (p) => p.status === "paid" }]} empty={{ icon: Wallet, title: "No payouts yet", text: "Your first payout appears after your first delivered order." }} /></Card>
 

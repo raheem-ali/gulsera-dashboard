@@ -15,26 +15,17 @@ import { Avatar } from "@/components/ui/Bits";
 import { useMine } from "@/components/seller/common";
 
 const TOPICS = ["Payouts", "Orders", "Catalogue", "Delivery", "Returns", "Seller help", "Other"];
-let seeded = false;
 
 export default function SellerSupport() {
   const { db, seller } = useMine();
   const toast = useToast();
   const loading = useDemoLoading(450);
-  const mine = db.tickets.filter((t) => t.role === "seller" && t.requester === seller.name);
+  const mine = db.tickets.filter((t) => t.role === "seller");
   const [open, setOpen] = useState<string | null>(null);
   const [create, setCreate] = useState(false);
   const [reply, setReply] = useState("");
   const [f, setF] = useState({ subject: "", topic: "Orders", text: "" });
   const cur = mine.find((t) => t.id === open);
-
-  // Demo only: give this shop one conversation so the inbox is not empty on first visit.
-  useEffect(() => {
-    if (seeded || mine.length) return;
-    seeded = true;
-    const at = new Date(NOW - 0.6 * 86_400_000).toISOString();
-    add("tickets", { id: "TK-505", subject: "When is the next payout?", topic: "Payouts", role: "seller", requester: seller.name, status: "pending", priority: "normal", createdAt: at, assignee: "Sidra (Support)", messages: [{ from: "customer", name: seller.ownerName, text: "Our festive orders were delivered last week. When will they be in the next payout?", at }, { from: "support", name: "Sidra (Support)", text: "Delivered orders are added to the payout run on the 31st. You can also request one from Earnings.", at: new Date(NOW - 0.4 * 86_400_000).toISOString() }] });
-  }, [mine.length, seller.name, seller.ownerName]);
 
   const submit = () => {
     if (!f.subject.trim() || !f.text.trim()) return;

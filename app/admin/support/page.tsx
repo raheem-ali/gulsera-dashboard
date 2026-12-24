@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useAuth } from "@/lib/auth";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Inbox, LifeBuoy, Send } from "lucide-react";
 import { patch, useDb } from "@/lib/db";
@@ -18,6 +19,7 @@ const TABS: { key: Tab; label: string }[] = [{ key: "open", label: "Open" }, { k
 
 export default function SupportPage() {
   const db = useDb();
+  const { me } = useAuth();
   const toast = useToast();
   const loading = useDemoLoading(450);
   const [tab, setTab] = useState<Tab>("open");
@@ -34,8 +36,8 @@ export default function SupportPage() {
 
   const send = () => {
     if (!cur || !reply.trim()) return;
-    const msg = { from: "support" as const, name: "Amina Rahman", text: reply.trim(), at: new Date(NOW).toISOString() };
-    patch("tickets", cur.id, (t) => ({ messages: [...t.messages, msg], status: (t.status === "resolved" ? "resolved" : "pending") as "resolved" | "pending", assignee: t.assignee ?? "Amina Rahman" }));
+    const msg = { from: "support" as const, name: me!.name, text: reply.trim(), at: new Date(NOW).toISOString() };
+    patch("tickets", cur.id, (t) => ({ messages: [...t.messages, msg], status: (t.status === "resolved" ? "resolved" : "pending") as "resolved" | "pending", assignee: t.assignee }));
     logAudit("Replied to ticket", cur.id);
     setReply("");
     toast({ title: "Reply sent", body: `${cur.requester} will get it by email.` });
@@ -87,7 +89,7 @@ export default function SupportPage() {
                     <div className="min-w-0"><h2 className="text-[17px] font-semibold tracking-tight">{cur.subject}</h2><p className="mt-0.5 text-[13px] text-gs-muted">{cur.id} · {cur.requester} · opened {fmtDate(cur.createdAt)}{cur.orderId && <> · <Link href={`/admin/orders/${cur.orderId}`} className="font-semibold text-gs-pink hover:underline">{cur.orderId}</Link></>}</p></div>
                     {cur.status !== "resolved" ? <Button size="sm" variant="soft" onClick={() => set(cur, { status: "resolved" }, "Ticket resolved")}>Mark resolved</Button> : <Button size="sm" variant="secondary" onClick={() => set(cur, { status: "open" }, "Ticket reopened")}>Reopen</Button>}
                   </div>
-                  <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <label className="block"><span className="mb-1 block text-[12px] font-medium text-gs-muted">Status</span><Select value={cur.status} onChange={(e) => set(cur, { status: e.target.value as Ticket["status"] }, "Status changed")} className="!h-10 text-[13px]"><option value="open">Open</option><option value="pending">Waiting for requester</option><option value="resolved">Resolved</option></Select></label>
                     <label className="block"><span className="mb-1 block text-[12px] font-medium text-gs-muted">Priority</span><Select value={cur.priority} onChange={(e) => set(cur, { priority: e.target.value as Ticket["priority"] }, "Priority changed")} className="!h-10 text-[13px]"><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></Select></label>
                     <label className="block"><span className="mb-1 block text-[12px] font-medium text-gs-muted">Assigned to</span><Select value={cur.assignee ?? ""} onChange={(e) => set(cur, { assignee: e.target.value || undefined }, "Ticket assigned")} className="!h-10 text-[13px]"><option value="">Unassigned</option>{support.map((s) => <option key={s.id}>{s.name}</option>)}{cur.assignee && !support.some((s) => s.name === cur.assignee) && <option>{cur.assignee}</option>}</Select></label>

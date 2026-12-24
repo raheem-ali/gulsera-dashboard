@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { BadgeCheck, EyeOff, Flag, Star, Shirt, Sparkles } from "lucide-react";
 import { patch, useDb } from "@/lib/db";
-import { categories } from "@/lib/data/catalogue";
 import { money, num } from "@/lib/utils";
 import type { ProductRow } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -25,7 +24,7 @@ export default function AdminProducts() {
 
   const columns: Column<ProductRow>[] = [
     { key: "p", header: "Product", sortable: true, value: (p) => p.name, cell: (p) => <span className="flex items-center gap-3"><Thumb src={p.images[0]} className="h-14 w-11" /><span className="min-w-0"><span className="block max-w-[260px] truncate font-semibold">{p.name}</span><span className="block text-[12px] text-gs-muted">{p.sku} · {shop(p.seller)}</span></span></span> },
-    { key: "cat", header: "Category", hide: "lg", cell: (p) => categories.find((c) => c.slug === p.category)?.name ?? p.category },
+    { key: "cat", header: "Category", hide: "lg", cell: (p) => db.categories.find((c) => c.slug === p.category)?.name ?? p.category },
     { key: "price", header: "Price", align: "right", sortable: true, value: (p) => p.price, cell: (p) => <div className="tabular-nums"><p className="font-semibold">{money(p.price)}</p>{p.compareAt && <p className="text-[12px] text-gs-faint line-through">{money(p.compareAt)}</p>}</div> },
     { key: "stock", header: "Stock", hide: "md", align: "right", sortable: true, value: (p) => p.stock, cell: (p) => p.stock === 0 ? <Badge tone="red">Sold out</Badge> : <span className={p.stock <= 3 ? "font-semibold text-gs-amber" : "tabular-nums"}>{p.stock}</span> },
     { key: "feat", header: "Featured", hide: "lg", align: "center", cell: (p) => <button aria-label={p.featured ? "Remove from featured" : "Feature on storefront"} onClick={(e) => { e.stopPropagation(); patch("products", p.id, { featured: !p.featured }); toast({ title: p.featured ? "Removed from featured" : "Featured on the storefront" }); }} className="rounded-lg p-1.5 hover:bg-gs-blush"><Star className={p.featured ? "h-[18px] w-[18px] fill-gs-pink text-gs-pink" : "h-[18px] w-[18px] text-gs-faint"} /></button> },
@@ -50,7 +49,7 @@ export default function AdminProducts() {
       <Card pad={false} className="pt-5">
         <DataTable rows={db.products} columns={columns} rowKey={(p) => p.id} loading={loading} selectable pageSize={10} onRowClick={(p) => setOpen(p.id)} search={(p) => `${p.name} ${p.sku} ${shop(p.seller)}`} searchPlaceholder="Search products or shops"
           tabs={[{ key: "all", label: "All", match: () => true }, { key: "pending", label: "Pending", match: (p) => p.status === "pending" }, { key: "flagged", label: "Flagged", match: (p) => p.status === "flagged" }, { key: "active", label: "Live", match: (p) => p.status === "active" }, { key: "hidden", label: "Hidden or draft", match: (p) => ["hidden", "draft"].includes(p.status) }]}
-          filters={[{ key: "seller", label: "Shop", options: db.sellers.filter((s) => s.status === "active").map((s) => ({ value: s.id, label: s.name })), match: (p, v) => p.seller === v }, { key: "cat", label: "Category", options: categories.map((c) => ({ value: c.slug, label: c.name })), match: (p, v) => p.category === v }]}
+          filters={[{ key: "seller", label: "Shop", options: db.sellers.filter((s) => s.status === "active").map((s) => ({ value: s.id, label: s.name })), match: (p, v) => p.seller === v }, { key: "cat", label: "Category", options: db.categories.map((c) => ({ value: c.slug, label: c.name })), match: (p, v) => p.category === v }]}
           bulk={(ids, clear) => <><Button size="sm" variant="secondary" onClick={() => { ids.forEach((id) => patch("products", id, { status: "active" })); logAudit("Approved products in bulk", `${ids.length} products`); toast({ title: `${ids.length} products published` }); clear(); }}>Approve</Button><Button size="sm" variant="secondary" onClick={() => { ids.forEach((id) => patch("products", id, { status: "hidden" })); logAudit("Hid products in bulk", `${ids.length} products`); toast({ title: `${ids.length} products hidden`, tone: "info" }); clear(); }}>Hide</Button></>} />
       </Card>
 

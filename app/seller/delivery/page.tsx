@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useEffect, useMemo, useState } from "react";
 import { Check, MapPin, Save, Truck } from "lucide-react";
 import { patch } from "@/lib/db";
@@ -9,7 +10,7 @@ import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, PageHeader } from "@/components/ui/Surface";
 import { Field, Input, Select, Toggle } from "@/components/ui/Form";
 import { Callout, Skeleton, useDemoLoading, useToast } from "@/components/ui/Feedback";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 // Same rules as the storefront's seller delivery page: a charge for each city,
 // one for every other city, optional free delivery over an amount, and a time promise.
@@ -53,7 +54,7 @@ export default function SellerDelivery() {
     if (other.on && Number.isNaN(parse(other.fee))) return setError("Enter a charge for other cities, or turn it off.");
     if (freeFrom.trim() && Number.isNaN(parse(freeFrom))) return setError("Free delivery amount must be a number.");
     if (!days.trim()) return setError("Enter your delivery time, for example 2–4 days.");
-    patch("sellers", SELLER, { delivery: draft });
+    patch("sellers", ME.seller, { delivery: draft });
     setDirty(false);
     toast({ title: "Delivery charges saved", body: "Shoppers see the new charges in their bag." });
   };
@@ -76,7 +77,7 @@ export default function SellerDelivery() {
           <Card>
             <CardHeader title="City by city" subtitle="Turn a city off if you do not deliver there" />
             <div>{CITIES.map((c, i) => rows[c] && line(c, rows[c], (r) => setRows({ ...rows, [c]: r }), i))}{line("All other cities", other, setOther, CITIES.length)}</div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Field label="Free delivery over (optional)" hint="Orders from your shop above this amount ship free"><Input prefix="PKR" inputMode="numeric" value={freeFrom} placeholder="10000" onChange={(e) => { setFreeFrom(digits(e.target.value)); touch(); }} /></Field>
               <Field label="Delivery time" hint="Shown on your products"><Input value={days} placeholder="2–4 days" onChange={(e) => { setDays(e.target.value); touch(); }} /></Field>
             </div>

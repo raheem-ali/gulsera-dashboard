@@ -1,9 +1,9 @@
 "use client";
 
+import { useAuth } from "@/lib/auth";
 import { useMemo, useState } from "react";
 import { ChevronDown, LifeBuoy, MessageSquare, Plus, Send } from "lucide-react";
-import { add, patch, uid, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, add, patch, uid, useDb } from "@/lib/db";
 import type { Ticket } from "@/lib/types";
 import { NOW, cn, fmtDate, fmtTime, relTime } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -14,7 +14,6 @@ import { EmptyState, Skeleton, StatusBadge, useDemoLoading, useToast } from "@/c
 import { Avatar, stagger } from "@/components/ui/Bits";
 import { useMyOrders } from "@/components/buyer/parts";
 
-const ME_NAME = "Ayesha Malik";
 const TOPICS = ["Delivery", "Returns", "Payments", "Offers", "My account", "Something else"];
 const FAQ = [
   { q: "When will my order arrive?", a: "Each shop ships its own items, so parcels from different shops can arrive on different days. Delivery usually takes 2 to 6 days depending on your city. Open the order to see the courier and tracking number once it ships." },
@@ -25,10 +24,11 @@ const FAQ = [
 
 export default function BuyerSupport() {
   const db = useDb();
+  const ME_NAME = useAuth().me!.name;
   const toast = useToast();
   const loading = useDemoLoading(450);
   const orders = useMyOrders();
-  const mine = useMemo(() => db.tickets.filter((t) => t.role === "buyer" && t.requester === ME_NAME), [db.tickets]);
+  const mine = useMemo(() => db.tickets.filter((t) => t.role === "buyer"), [db.tickets]);
   const [openId, setOpenId] = useState<string | null>(null);
   const open = mine.find((t) => t.id === openId) ?? null;
   const [creating, setCreating] = useState(false);

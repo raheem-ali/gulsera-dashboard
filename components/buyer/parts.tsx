@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ChevronRight, Heart, Star, Trash2 } from "lucide-react";
-import { add, uid, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, add, uid, useDb } from "@/lib/db";
 import { orderStatus } from "@/lib/derive";
 import type { Order, OrderLine, ProductRow, ReturnRequest, ReturnStatus, SubOrder } from "@/lib/types";
 import { DAY, NOW, cn, fmtDate, money } from "@/lib/utils";

@@ -32,7 +32,7 @@ export default function SellerInventory() {
     toast({ title: "Stock updated" });
   };
   const saveAll = () => {
-    setDb((d) => ({ ...d, products: d.products.map((p) => (edits[p.id] !== undefined && /^\d+$/.test(edits[p.id]) ? { ...p, stock: Number(edits[p.id]) } : p)) }));
+    dirty.forEach(([id, v]) => patch("products", id, { stock: Number(v) }));
     toast({ title: `${dirty.length} products updated` });
     setEdits({});
   };
@@ -81,7 +81,7 @@ export default function SellerInventory() {
             { key: "ok", label: "Healthy", match: (p) => stockState(p.stock) === "ok" },
           ]}
           bulk={(ids, clear) => (
-            <Button size="sm" variant="secondary" onClick={() => { setDb((d) => ({ ...d, products: d.products.map((p) => (ids.includes(p.id) ? { ...p, stock: p.stock + 10 } : p)) })); toast({ title: `Added 10 units to ${ids.length} products` }); clear(); }}>Add 10 units</Button>
+            <Button size="sm" variant="secondary" onClick={() => { ids.forEach((id) => { const p = products.find((x) => x.id === id); if (p) patch("products", id, { stock: p.stock + 10 }); }); toast({ title: `Added 10 units to ${ids.length} products` }); clear(); }}>Add 10 units</Button>
           )}
           empty={{ title: "Nothing here", text: "No products match this stock level." }} />
       </Card>

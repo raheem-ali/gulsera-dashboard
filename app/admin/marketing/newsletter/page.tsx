@@ -24,7 +24,7 @@ export default function NewsletterPage() {
 
   const subs = db.subscribers;
   const active = subs.filter((s) => s.status === "subscribed");
-  const month = active.filter((s) => Date.UTC(2026, 11, 17) - +new Date(s.at) < 30 * 86_400_000).length;
+  const month = active.filter((s) => Date.now() - +new Date(s.at) < 30 * 86_400_000).length;
   const sources = ["Footer form", "Checkout", "Sign-up"].map((n, i) => ({ name: n, value: active.filter((s) => s.source === n).length, color: [CHART.pink, CHART.burgundy, CHART.rose][i] }));
   const audience = draft.audience === "all" ? active.length : active.filter((s) => s.source === draft.audience).length;
 
@@ -58,7 +58,7 @@ export default function NewsletterPage() {
         <StatCard label="Unsubscribed" value={subs.length - active.length} format={num} icon={MailX} tone="amber" hint="opted out" className="animate-fade-up" style={stagger(2)} />
         <StatCard label="Opt-out rate" value={Math.round(((subs.length - active.length) / Math.max(1, subs.length)) * 1000) / 10} format={(n) => `${n.toFixed(1)}%`} icon={UserCheck} tone="rose" hint="of all signups" className="animate-fade-up" style={stagger(3)} />
       </div>
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card pad={false} className="pt-5 xl:col-span-2">
           <DataTable rows={subs} columns={columns} rowKey={(s) => s.id} loading={loading} search={(s) => `${s.email} ${s.source}`} searchPlaceholder="Search email" pageSize={8}
             tabs={[{ key: "all", label: "All", match: () => true }, { key: "subscribed", label: "Subscribed", match: (s) => s.status === "subscribed" }, { key: "unsubscribed", label: "Unsubscribed", match: (s) => s.status === "unsubscribed" }]}

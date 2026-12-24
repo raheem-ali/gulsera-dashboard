@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useState } from "react";
 import { ExternalLink, Mail, Save, ShieldCheck } from "lucide-react";
 import { patch } from "@/lib/db";
@@ -10,7 +11,7 @@ import { BrandPanel, Card, CardHeader, PageHeader } from "@/components/ui/Surfac
 import { Field, Input, Select, Textarea } from "@/components/ui/Form";
 import { Badge, StatusBadge, useToast } from "@/components/ui/Feedback";
 import { Stars, Thumb } from "@/components/ui/Bits";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 export default function SellerShop() {
   const { seller, products } = useMine();
@@ -24,14 +25,14 @@ export default function SellerShop() {
 
   const save = () => {
     if (!f.name.trim() || !emailOk) return;
-    patch("sellers", SELLER, { ...f, name: f.name.trim(), logoText: f.logoText.trim().toUpperCase().slice(0, 12) });
+    patch("sellers", ME.seller, { ...f, name: f.name.trim(), logoText: f.logoText.trim().toUpperCase().slice(0, 12) });
     toast({ title: "Shop profile saved" });
   };
 
   return (
     <div>
       <PageHeader title="Shop profile" description="This is how your shop looks to shoppers, and where your orders are sent."
-        actions={<><Button variant="secondary" href={`${SITE_URL}/brand/${SELLER}`} external icon={<ExternalLink className="h-4 w-4" />}>View public shop</Button><Button onClick={save} disabled={!dirty || !emailOk} icon={<Save className="h-4 w-4" />}>Save changes</Button></>} />
+        actions={<><Button variant="secondary" href={`${SITE_URL}/brand/${ME.seller}`} external icon={<ExternalLink className="h-4 w-4" />}>View public shop</Button><Button onClick={save} disabled={!dirty || !emailOk} icon={<Save className="h-4 w-4" />}>Save changes</Button></>} />
       <div className="grid grid-cols-1 gap-6  xl:grid-cols-[1fr_380px]">
         <div className="space-y-6">
           <Card>

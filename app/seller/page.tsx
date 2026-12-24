@@ -1,41 +1,44 @@
 "use client";
 
+import { useAuth } from "@/lib/auth";
+import { ME } from "@/lib/db";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { AlertTriangle, ArrowRight, Boxes, ExternalLink, Landmark, Package, PackageCheck, Plus, ShoppingBag, Star, Truck, Wallet } from "lucide-react";
 import { metricSeries, yearTotal, delta, sum, type Metric } from "@/lib/analytics";
 import { RANGES, type Range } from "@/lib/data/series";
 import { NEXT_LABEL, NEXT_STATUS } from "@/lib/derive";
-import { cn, compact, fmtDate, money, moneyShort, num, relTime, SITE_URL } from "@/lib/utils";
+import { cn, compact, fmtDate, money, moneyShort, num, relTime, SITE_URL, greeting } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { BrandPanel, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/Surface";
 import { Segmented } from "@/components/ui/Form";
 import { AreaChart, CHART, RankBars } from "@/components/charts/Charts";
 import { Skeleton, StatusBadge, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { Avatar, Stars, Thumb, stagger } from "@/components/ui/Bits";
-import { SELLER, stockLabel, updateSub, useMine } from "@/components/seller/common";
+import { stockLabel, updateSub, useMine } from "@/components/seller/common";
 
 export default function SellerOverview() {
+  const { me } = useAuth();
   const { db, seller, products, rows, stats, share } = useMine();
   const toast = useToast();
   const loading = useDemoLoading();
   const [metric, setMetric] = useState<"gmv" | "orders">("gmv");
   const [range, setRange] = useState<Range>("year");
 
-  const pts = useMemo(() => metricSeries(metric as Metric, range, share, 5), [metric, range, share]);
+  const pts = useMemo(() => metricSeries(db, metric as Metric, range, ME.seller), [db, metric, range]);
   const total = sum(pts);
-  const salesYear = yearTotal("gmv", share, 5);
+  const salesYear = yearTotal(db, "gmv", ME.seller);
   const net = Math.round(salesYear * (1 - seller.commission / 100));
-  const spark = (m: Metric) => metricSeries(m, "6m", share, 5).map((p) => p.value);
+  const spark = (m: Metric) => metricSeries(db, m, "6m", ME.seller).map((p) => p.value);
   const lowStock = products.filter((p) => p.stock <= 5).sort((a, b) => a.stock - b.stock);
   const live = products.filter((p) => p.status === "active").length;
-  const myReviews = db.reviews.filter((r) => r.seller === SELLER && r.status === "published");
+  const myReviews = db.reviews.filter((r) => r.seller === ME.seller && r.status === "published");
   const todo = rows.filter((r) => ["placed", "confirmed", "packed"].includes(r.sub.status)).slice(0, 5);
   const top = [...products].filter((p) => p.status === "active").sort((a, b) => b.sold * b.price - a.sold * a.price).slice(0, 5);
-  const nextPayout = db.payouts.find((p) => p.seller === SELLER && p.status !== "paid");
+  const nextPayout = db.payouts.find((p) => p.seller === ME.seller && p.status !== "paid");
 
   const cards = [
-    { label: "Sales this year", value: salesYear, format: moneyShort, delta: delta(metricSeries("gmv", "year", share, 5)), hint: "YTD", icon: Wallet, tone: "pink" as const, spark: spark("gmv") },
+    { label: "Sales this year", value: salesYear, format: moneyShort, delta: delta(metricSeries(db, "gmv", "year", ME.seller)), hint: "YTD", icon: Wallet, tone: "pink" as const, spark: spark("gmv") },
     { label: "Net earnings", value: net, format: moneyShort, hint: `after ${seller.commission}% commission`, icon: Landmark, tone: "rose" as const },
     { label: "New orders", value: stats.newOrders, format: num, hint: "waiting for you to confirm", icon: ShoppingBag, tone: "amber" as const },
     { label: "Ready to ship", value: stats.toShip, format: num, hint: "confirmed or packed", icon: PackageCheck, tone: "green" as const },
@@ -47,14 +50,14 @@ export default function SellerOverview() {
 
   return (
     <div>
-      <PageHeader title="Good evening, Noor" description={`${seller.name} · ${fmtDate(Date.UTC(2026, 11, 17), { weekday: "long", day: "numeric", month: "long" })}`}
+      <PageHeader title={greeting(me?.name)} description={`${seller.name} · ${fmtDate(Date.now(), { weekday: "long", day: "numeric", month: "long" })}`}
         actions={<><Button variant="secondary" href={`${SITE_URL}/brand/${seller.id}`} external icon={<ExternalLink className="h-4 w-4" />}>View my shop</Button><Button href="/seller/products/new" icon={<Plus className="h-4 w-4" />}>Add product</Button></>} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {cards.map((c, i) => loading ? <Skeleton key={c.label} className="h-[132px] rounded-3xl" /> : <StatCard key={c.label} {...c} style={stagger(i, 60)} className="animate-fade-up" />)}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader title={metric === "gmv" ? "Sales" : "Orders"}
             subtitle={<span className="flex items-baseline gap-2"><b className="text-[22px] font-semibold tracking-tight text-gs-ink tabular-nums">{metric === "gmv" ? money(total) : num(total)}</b><span className={cn("text-[12.5px] font-semibold", delta(pts) >= 0 ? "text-gs-green" : "text-gs-red")}>{delta(pts) >= 0 ? "+" : ""}{delta(pts)}% vs earlier</span></span>}
@@ -67,7 +70,7 @@ export default function SellerOverview() {
             <p className="text-[13px] text-white/75">{nextPayout ? "Next payout" : "Payouts"}</p>
             <p className="mt-1 text-[30px] font-semibold tracking-tight tabular-nums">{nextPayout ? money(nextPayout.amount) : "All paid up"}</p>
             <p className="mt-1 text-[13px] text-white/75">{nextPayout ? `${nextPayout.period} · ${nextPayout.method}, ${nextPayout.status}` : "Nothing is waiting to be paid out."}</p>
-            <p className="mt-5 font-promo text-[19px] leading-snug">Orders are paid out every 15 days after delivery.</p>
+            {db.settings.payoutSchedule && <p className="mt-5 font-promo text-[19px] leading-snug">Payout schedule: {db.settings.payoutSchedule.toLowerCase()}, after delivery.</p>}
             <Link href="/seller/earnings" className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-[13px] font-semibold text-gs-burgundy transition hover:bg-gs-blush">Open earnings<ArrowRight className="h-4 w-4" /></Link>
           </BrandPanel>
           <Card className="flex-1">
@@ -83,7 +86,7 @@ export default function SellerOverview() {
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card pad={false} className="xl:col-span-2">
           <div className="p-5 pb-3 md:p-6 md:pb-3"><CardHeader className="!mb-0" title="Orders to handle" subtitle="Confirm, pack and hand over to the courier" action={<Link href="/seller/orders" className="text-[13px] font-semibold text-gs-pink hover:underline">View all orders</Link>} /></div>
           {todo.length === 0 ? <p className="px-6 pb-6 text-[13.5px] text-gs-muted">You are all caught up. New orders appear here.</p> : (

@@ -14,8 +14,8 @@ export const compact = (n: number) => {
 export const moneyShort = (n: number) => `${CURRENCY} ${compact(n)}`;
 export const num = (n: number) => Math.round(n).toLocaleString("en-US");
 
-/** Fixed "now" for the demo so server and browser render the same text. */
-export const NOW = Date.UTC(2026, 11, 17, 5, 0, 0);
+/** Current time, read once when the page loads. */
+export const NOW = Date.now();
 export const DAY = 86_400_000;
 
 export function fmtDate(iso: string | number, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" }) {
@@ -58,3 +58,10 @@ export function mulberry32(seed: number) {
 }
 export const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
+/** "Good morning, Syed", using the signed-in person's first name and local time. */
+export const greeting = (name?: string) => {
+  const h = new Date().getHours();
+  const first = name?.trim().split(/\s+/)[0];
+  return `Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"}${first ? `, ${first}` : ""}`;
+};

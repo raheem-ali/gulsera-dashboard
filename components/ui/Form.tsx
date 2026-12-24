@@ -1,5 +1,7 @@
 "use client";
 
+import { upload } from "@/lib/api";
+
 import { useId } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
@@ -128,7 +130,7 @@ export function ChipSelect({ options, value, onChange, multiple = true }: { opti
   );
 }
 
-/** Image picker (demo: keeps a local preview URL). API: POST /uploads, store the returned URL. */
+/** Image picker. Each photo is uploaded to the server and the returned address is stored. */
 export function ImageDrop({ images, onChange, max = 5 }: { images: string[]; onChange: (v: string[]) => void; max?: number }) {
   return (
     <div className="grid grid-cols-3 gap-3 sm:grid-cols-5">
@@ -142,7 +144,12 @@ export function ImageDrop({ images, onChange, max = 5 }: { images: string[]; onC
       ))}
       {images.length < max && (
         <label className="grid aspect-[4/5] cursor-pointer place-items-center rounded-2xl border-2 border-dashed border-gs-border text-center text-gs-muted transition hover:border-gs-pink hover:bg-gs-blush/40 hover:text-gs-pink">
-          <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { const f = Array.from(e.target.files ?? []).map((x) => URL.createObjectURL(x)); onChange([...images, ...f].slice(0, max)); e.currentTarget.value = ""; }} />
+          <input type="file" accept="image/*" multiple className="sr-only" onChange={async (e) => {
+            const picked = Array.from(e.target.files ?? []).slice(0, max - images.length); e.currentTarget.value = "";
+            const urls: string[] = [];
+            for (const file of picked) { const body = new FormData(); body.append("file", file); try { urls.push((await upload(body)).url); } catch { /* the toast from the failed upload is enough */ } }
+            onChange([...images, ...urls].slice(0, max));
+          }} />
           <span className="flex flex-col items-center gap-1 text-[12px] font-medium"><ImagePlus className="h-6 w-6" strokeWidth={1.5} />Add photo</span>
         </label>
       )}

@@ -1,40 +1,31 @@
 "use client";
 
 import { useMemo } from "react";
-import { setDb, useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, commit, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
 import { sellerShares } from "@/lib/analytics";
 import { sellerStats, sellerSubs } from "@/lib/derive";
 import type { OrderStatus, ProductRow, SubOrder } from "@/lib/types";
 import { NOW, cn, money } from "@/lib/utils";
 
-export const SELLER = ME.seller;
-
 /** Everything the seller pages need, scoped to the signed-in shop. API: GET /seller/* */
 export function useMine() {
   const db = useDb();
-  const seller = db.sellers.find((s) => s.id === SELLER)!;
-  const products = useMemo(() => db.products.filter((p) => p.seller === SELLER), [db.products]);
-  const rows = useMemo(() => sellerSubs(db, SELLER), [db]);
-  const stats = useMemo(() => sellerStats(db, SELLER), [db]);
-  const share = useMemo(() => sellerShares(db).find((x) => x.seller.id === SELLER)?.share ?? 0.2, [db]);
+  const seller = db.sellers.find((s) => s.id === ME.seller)!;
+  const products = useMemo(() => db.products.filter((p) => p.seller === ME.seller), [db.products]);
+  const rows = useMemo(() => sellerSubs(db, ME.seller), [db]);
+  const stats = useMemo(() => sellerStats(db, ME.seller), [db]);
+  const share = useMemo(() => sellerShares(db).find((x) => x.seller.id === ME.seller)?.share ?? 0.2, [db]);
   return { db, seller, products, rows, stats, share };
 }
 
-/** Move one shipment to a new status and record it in its history. API: PATCH /seller/orders/{order}/shipments/{id} */
-export function updateSub(orderId: string, subId: string, next: OrderStatus, extra: Partial<SubOrder> = {}) {
-  setDb((d) => ({
-    ...d,
-    orders: d.orders.map((o) => {
-      if (o.id !== orderId) return o;
-      const subs = o.subs.map((s) => (s.id !== subId ? s : { ...s, ...extra, status: next, history: [...s.history, { status: next, at: new Date(NOW).toISOString() }] }));
-      const allDone = subs.every((s) => s.status === "delivered");
-      return { ...o, subs, paymentStatus: allDone && o.paymentStatus === "pending" ? ("collected" as const) : o.paymentStatus };
-    }),
-  }));
+/** Move one shipment to a new status. The server records the history and tells the buyer. */
+export function updateSub(_orderId: string, subId: string, next: OrderStatus, extra: Partial<SubOrder> = {}) {
+  void commit(() => api("POST", `/seller/orders/${subId}/status`, { status: next === "placed" ? "new" : next, courier: extra.courier, tracking: extra.tracking }));
 }
 
-export const COURIERS = ["TCS", "Leopards", "M&P", "Trax", "PostEx"];
+/** Couriers Gulsera works with (managed by the admin team). */
+export const useCouriers = () => useDb().couriers.filter((c) => c.on).map((c) => c.name);
 
 export const stockState = (n: number) => (n === 0 ? "out" : n <= 5 ? "low" : "ok");
 export const stockLabel = (n: number) => (n === 0 ? "Sold out" : n <= 5 ? `Low: ${n} left` : `${n} in stock`);

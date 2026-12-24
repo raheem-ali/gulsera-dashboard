@@ -1,5 +1,7 @@
 "use client";
 
+import { useLoaded } from "@/lib/db";
+
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { AlertTriangle, CheckCircle2, Info, XCircle, type LucideIcon } from "lucide-react";
@@ -96,6 +98,11 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setItems((s) => [...s.slice(-3), { ...t, id }]);
     setTimeout(() => setItems((s) => s.filter((x) => x.id !== id)), 3800);
   }, []);
+  useEffect(() => {
+    const h = (e: Event) => push({ title: "That did not save", body: (e as CustomEvent<string>).detail, tone: "error" });
+    window.addEventListener("gs-api-error", h);
+    return () => window.removeEventListener("gs-api-error", h);
+  }, [push]);
   return (
     <ToastCtx.Provider value={push}>
       {children}
@@ -126,11 +133,10 @@ export function Tooltip({ text, children }: { text: string; children: React.Reac
   );
 }
 
-/** Demo loading: shows skeletons for a moment on first mount so the skeleton and the entrance animation can be seen. API: replace with the request state. */
-export function useDemoLoading(ms = 550) {
-  const [loading, setLoading] = useState(true);
-  useEffect(() => { const t = setTimeout(() => setLoading(false), ms); return () => clearTimeout(t); }, [ms]);
-  return loading;
+/** True until the first live load finishes. */
+/** True until the first load from the server has finished. */
+export function useDemoLoading(_ms?: number) {
+  return !useLoaded();
 }
 
 export function ConfirmFooter({ onCancel, onConfirm, confirmLabel, danger, loading }: { onCancel: () => void; onConfirm: () => void; confirmLabel: string; danger?: boolean; loading?: boolean }) {

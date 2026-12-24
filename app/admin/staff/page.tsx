@@ -89,7 +89,7 @@ export default function StaffPage() {
         {modal && (
           <div className="space-y-4">
             <Field label="Full name"><Input value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Zoya Anwar" /></Field>
-            <Field label="Work email"><Input type="email" value={modal.email} onChange={(e) => setModal({ ...modal, email: e.target.value })} placeholder="zoya@gulsera.example" /></Field>
+            <Field label="Work email"><Input type="email" value={modal.email} onChange={(e) => setModal({ ...modal, email: e.target.value })} placeholder="name@company.com" /></Field>
             <Field label="Role" hint={`Can access: ${AREAS.filter((_, i) => MATRIX[modal.role][i]).join(", ")}`}><Select value={modal.role} onChange={(e) => setModal({ ...modal, role: e.target.value as Staff["role"] })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</Select></Field>
           </div>
         )}

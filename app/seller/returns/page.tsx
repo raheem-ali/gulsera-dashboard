@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useState } from "react";
 import { CheckCircle2, PackageCheck, RotateCcw, Undo2, XCircle } from "lucide-react";
 import { patch } from "@/lib/db";
@@ -11,7 +12,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Skeleton, StatusBadge, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { Drawer, ConfirmDialog } from "@/components/ui/Overlay";
 import { Avatar, KeyValue, Thumb, stagger } from "@/components/ui/Bits";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 const STEPS: ReturnRequest["status"][] = ["requested", "approved", "received", "refunded"];
 const NEXT: Partial<Record<ReturnRequest["status"], { to: ReturnRequest["status"]; label: string; done: string }>> = {
@@ -26,7 +27,7 @@ export default function SellerReturns() {
   const loading = useDemoLoading(450);
   const [open, setOpen] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState(false);
-  const rows = db.returns.filter((r) => r.seller === SELLER);
+  const rows = db.returns.filter((r) => r.seller === ME.seller);
   const cur = rows.find((r) => r.id === open);
 
   const advance = (r: ReturnRequest) => { const n = NEXT[r.status]; if (!n) return; patch("returns", r.id, { status: n.to }); toast({ title: n.done, body: `${r.id} · ${r.buyerName}` }); };

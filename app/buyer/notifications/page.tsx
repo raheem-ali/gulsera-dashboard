@@ -2,7 +2,8 @@
 
 import { useMemo, useState } from "react";
 import { Bell, BellOff, CheckCheck, CreditCard, Package, RotateCcw, Star, Sparkles, type LucideIcon } from "lucide-react";
-import { markNoticesRead, setDb, useDb } from "@/lib/db";
+import { commit, markNoticesRead, setDb, useDb } from "@/lib/db";
+import { api } from "@/lib/api";
 import type { Notice } from "@/lib/types";
 import { cn, relTime } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
@@ -35,7 +36,7 @@ export default function BuyerNotifications() {
   const list = db.notices.buyer;
   const unread = list.filter((n) => n.unread).length;
   const shown = useMemo(() => list.filter((n) => (filter === "all" ? true : filter === "unread" ? n.unread : n.kind === filter)), [list, filter]);
-  const read = (id: string) => setDb((d) => ({ ...d, notices: { ...d.notices, buyer: d.notices.buyer.map((n) => (n.id === id ? { ...n, unread: false } : n)) } }));
+  const read = (id: string) => { setDb((d) => ({ ...d, notices: { ...d.notices, buyer: d.notices.buyer.map((n) => (n.id === id ? { ...n, unread: false } : n)) } })); void commit(() => api("POST", `/notifications/${id}/read`)); };
 
   return (
     <div>

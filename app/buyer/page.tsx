@@ -31,7 +31,7 @@ export default function BuyerOverview() {
 
   // Spending by month for the last six months, from real orders.
   const spend = useMemo(() => {
-    const now = new Date(Date.UTC(2026, 11, 17));
+    const now = new Date();
     const buckets = Array.from({ length: 6 }, (_, i) => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), v: 0 }; });
     orders.filter((o) => !["cancelled", "returned"].includes(orderStatus(o))).forEach((o) => { const d = new Date(o.createdAt); const b = buckets.find((x) => x.y === d.getUTCFullYear() && x.m === d.getUTCMonth()); if (b) b.v += o.total; });
     return buckets;
@@ -52,7 +52,7 @@ export default function BuyerOverview() {
         {stats.map((s, i) => loading ? <Skeleton key={s.label} className="h-[132px] rounded-3xl" /> : <StatCard key={s.label} {...s} style={stagger(i, 60)} className="animate-fade-up" />)}
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card>
             <CardHeader title={active ? `Order ${active.id} is on its way` : "No orders on the way"} subtitle={active ? `Placed ${fmtDate(active.createdAt)} · ${payLabel(active)}` : "When you place an order you can follow it here."} action={active && <Button href={`/buyer/orders/${active.id}`} variant="soft" size="sm" iconRight={<ArrowRight className="h-4 w-4" />}>Details</Button>} />
@@ -70,7 +70,7 @@ export default function BuyerOverview() {
                 ))}
               </div>
             ) : (
-              <div className="rounded-2xl bg-gs-canvas/70 p-8 text-center text-[13.5px] text-gs-muted"><Package className="mx-auto mb-2 h-7 w-7 text-gs-pink" strokeWidth={1.6} />All your orders have been delivered.</div>
+              <div className="rounded-2xl bg-gs-canvas/70 p-8 text-center text-[13.5px] text-gs-muted"><Package className="mx-auto mb-2 h-7 w-7 text-gs-pink" strokeWidth={1.6} />Nothing is on its way right now.</div>
             )}
           </Card>
 

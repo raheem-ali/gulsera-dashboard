@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { PackageCheck, RotateCcw } from "lucide-react";
-import { useDb } from "@/lib/db";
-import { ME } from "@/lib/data/mock";
+import { ME, useDb } from "@/lib/db";
 import type { Order, OrderLine, SubOrder } from "@/lib/types";
 import { fmtDate, money } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";

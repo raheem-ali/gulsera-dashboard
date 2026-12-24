@@ -1,5 +1,6 @@
 "use client";
 
+import { ME } from "@/lib/db";
 import { useState } from "react";
 import { KeyRound, Save, Store } from "lucide-react";
 import { patch } from "@/lib/db";
@@ -8,7 +9,7 @@ import { Card, CardHeader, PageHeader } from "@/components/ui/Surface";
 import { Field, Input, Segmented, Toggle } from "@/components/ui/Form";
 import { Callout, useToast } from "@/components/ui/Feedback";
 import { ConfirmDialog } from "@/components/ui/Overlay";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 const NOTIFY = [
   { k: "order", label: "New orders", text: "Email me the moment an order arrives" },
@@ -72,7 +73,7 @@ export default function SellerSettings() {
         </div>
       </div>
       <ConfirmDialog open={confirm} onClose={() => setConfirm(false)} danger title="Deactivate your shop?" text="Shoppers will no longer see your products. You can reactivate any time by contacting support." confirmLabel="Deactivate shop"
-        onConfirm={() => { patch("sellers", SELLER, { status: "suspended" }); toast({ title: "Shop deactivated", tone: "info" }); }} />
+        onConfirm={() => { patch("sellers", ME.seller, { status: "suspended" }); toast({ title: "Shop deactivated", tone: "info" }); }} />
     </div>
   );
 }

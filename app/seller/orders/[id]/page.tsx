@@ -11,7 +11,7 @@ import { Field, Input, Select } from "@/components/ui/Form";
 import { ConfirmDialog, Modal } from "@/components/ui/Overlay";
 import { NEXT_LABEL, NEXT_STATUS } from "@/lib/derive";
 import { fmtDate, fmtTime, money } from "@/lib/utils";
-import { COURIERS, updateSub, useMine } from "@/components/seller/common";
+import { updateSub, useCouriers, useMine } from "@/components/seller/common";
 
 export default function SellerOrderDetail({ params }: { params: { id: string } }) {
   const { rows } = useMine();
@@ -19,7 +19,8 @@ export default function SellerOrderDetail({ params }: { params: { id: string } }
   const hit = rows.find((r) => r.order.id === params.id);
   const [ship, setShip] = useState(false);
   const [cancel, setCancel] = useState(false);
-  const [courier, setCourier] = useState(COURIERS[0]);
+  const couriers = useCouriers();
+  const [courier, setCourier] = useState("");
   const [track, setTrack] = useState("");
 
   const back = <Link href="/seller/orders" className="mb-2 inline-flex items-center gap-1.5 text-[13px] font-medium text-gs-muted hover:text-gs-pink"><ArrowLeft className="h-4 w-4" />All orders</Link>;
@@ -105,7 +106,7 @@ export default function SellerOrderDetail({ params }: { params: { id: string } }
           toast({ title: "Marked as out with courier", body: `${courier} · ${track.trim()}` });
         }}>Confirm hand-over</Button></div>}>
         <div className="space-y-4">
-          <Field label="Courier"><Select value={courier} onChange={(e) => setCourier(e.target.value)}>{COURIERS.map((c) => <option key={c}>{c}</option>)}</Select></Field>
+          <Field label="Courier"><Select value={courier} onChange={(e) => setCourier(e.target.value)}>{couriers.map((c) => <option key={c}>{c}</option>)}</Select></Field>
           <Field label="Tracking number" hint="Printed on the airway bill"><Input value={track} onChange={(e) => setTrack(e.target.value)} placeholder="e.g. TC70123456" /></Field>
         </div>
       </Modal>

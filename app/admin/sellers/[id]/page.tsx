@@ -26,7 +26,7 @@ export default function AdminSellerDetail({ params }: { params: { id: string } }
 
   const st = sellerStats(db, s.id);
   const products = db.products.filter((p) => p.seller === s.id);
-  const gmv = Math.round((sellerShares(db).find((x) => x.seller.id === s.id)?.share ?? 0) * yearTotal("gmv"));
+  const gmv = Math.round((sellerShares(db).find((x) => x.seller.id === s.id)?.share ?? 0) * yearTotal(db, "gmv"));
   const [commission, setCommission] = [s.commission, (n: number) => patch("sellers", s.id, { commission: n })];
   const cities = CITIES.filter((c) => typeof s.delivery.rates[c] === "number");
 
@@ -48,7 +48,7 @@ export default function AdminSellerDetail({ params }: { params: { id: string } }
         <StatCard label="Rating" value={s.rating} format={(n) => n.toFixed(1)} icon={Star} tone="amber" className="animate-fade-up" style={stagger(3)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="space-y-6 xl:col-span-2">
           <Card>
             <CardHeader title="Recent orders" subtitle="Shipments from this shop" />

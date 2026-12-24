@@ -1,8 +1,10 @@
 "use client";
 
+import { ME } from "@/lib/db";
+import { api } from "@/lib/api";
 import { useState } from "react";
 import { BadgePercent, Pause, Play, Plus, Tag, TicketPercent } from "lucide-react";
-import { add, patch, setDb, uid } from "@/lib/db";
+import { add, commit, patch, setDb, uid } from "@/lib/db";
 import { NOW, cn, fmtDate, money, num } from "@/lib/utils";
 import type { Coupon, ProductRow } from "@/lib/types";
 import { Button } from "@/components/ui/Button";
@@ -12,7 +14,7 @@ import { DataTable, type Column } from "@/components/ui/DataTable";
 import { Modal } from "@/components/ui/Overlay";
 import { Progress, StatusBadge, useDemoLoading, useToast } from "@/components/ui/Feedback";
 import { Thumb } from "@/components/ui/Bits";
-import { SELLER, useMine } from "@/components/seller/common";
+import { useMine } from "@/components/seller/common";
 
 const pct = (p: ProductRow) => (p.compareAt && p.compareAt > p.price ? Math.round(((p.compareAt - p.price) / p.compareAt) * 100) : 0);
 
@@ -25,25 +27,25 @@ export default function SellerPromotions() {
   const [pick, setPick] = useState<string[]>([]);
   const [off, setOff] = useState("20");
   const [c, setC] = useState({ code: "", kind: "percent" as Coupon["kind"], value: "10", minSpend: "3000", limit: "100" });
-  const coupons = db.coupons.filter((x) => x.seller === SELLER);
+  const coupons = db.coupons.filter((x) => x.seller === ME.seller);
   const onSale = products.filter((p) => pct(p) > 0);
 
   const startSale = () => {
     const n = Number(off);
     if (!pick.length || !(n > 0 && n < 90)) return;
-    setDb((d) => ({ ...d, products: d.products.map((p) => (pick.includes(p.id) ? { ...p, compareAt: p.compareAt && p.compareAt > p.price ? p.compareAt : p.price, price: Math.round((((p.compareAt && p.compareAt > p.price ? p.compareAt : p.price) * (1 - n / 100)) / 10)) * 10 } : p)) }));
+    void commit(() => api("POST", "/seller/sales", { product_ids: pick.map(Number), percent: n }));
     toast({ title: `${n}% off on ${pick.length} products`, body: "Shoppers see the old price crossed out." });
     setSaleOpen(false); setPick([]);
   };
-  const endSale = (p: ProductRow) => { patch("products", p.id, { price: p.compareAt ?? p.price, compareAt: undefined }); toast({ title: "Sale ended", body: p.name, tone: "info" }); };
+  const endSale = (p: ProductRow) => { void commit(() => api("POST", "/seller/sales", { product_ids: [Number(p.id)], percent: 0 })); toast({ title: "Sale ended", body: p.name, tone: "info" }); };
   const makeCoupon = () => {
     const code = c.code.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
     if (code.length < 4 || !(Number(c.value) > 0)) return;
-    add("coupons", { id: uid("c"), code, kind: c.kind, value: Number(c.value), minSpend: Number(c.minSpend) || 0, uses: 0, limit: Number(c.limit) || null, status: "active", scope: seller().name, ends: new Date(NOW + 30 * 86_400_000).toISOString(), seller: SELLER });
+    add("coupons", { id: uid("c"), code, kind: c.kind, value: Number(c.value), minSpend: Number(c.minSpend) || 0, uses: 0, limit: Number(c.limit) || null, status: "active", scope: seller().name, ends: new Date(NOW + 30 * 86_400_000).toISOString(), seller: ME.seller });
     toast({ title: `Coupon ${code} is live` });
     setCouponOpen(false); setC({ code: "", kind: "percent", value: "10", minSpend: "3000", limit: "100" });
   };
-  function seller() { return db.sellers.find((s) => s.id === SELLER)!; }
+  function seller() { return db.sellers.find((s) => s.id === ME.seller)!; }
 
   const saleCols: Column<ProductRow>[] = [
     { key: "p", header: "Product", cell: (p) => <div className="flex items-center gap-3"><Thumb src={p.images[0]} className="h-12 w-9" /><span className="max-w-[220px] truncate font-medium">{p.name}</span></div> },
@@ -68,8 +70,8 @@ export default function SellerPromotions() {
       <BrandPanel className="mb-6 !p-7 md:!p-9">
         <div className="flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-xl">
-            <p className="font-promo text-[34px] leading-[1.1] md:text-[42px]">Festive sale is on across Gulsera</p>
-            <p className="mt-2 text-[14.5px] text-white/75">Shops with a visible discount get featured on the festive page. {onSale.length ? `${onSale.length} of your products are on sale right now.` : "None of your products are on sale yet."}</p>
+            <p className="font-promo text-[34px] leading-[1.1] md:text-[42px]">Put your best pieces on sale</p>
+            <p className="mt-2 text-[14.5px] text-white/75">Shoppers see the old price crossed out next to the new one. {onSale.length ? `${onSale.length} of your products are on sale right now.` : "None of your products are on sale yet."}</p>
           </div>
           <Button variant="secondary" onClick={() => setSaleOpen(true)} className="!border-0">Add products to the sale</Button>
         </div>

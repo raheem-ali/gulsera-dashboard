@@ -13,19 +13,11 @@ import { stagger } from "@/components/ui/Bits";
 import { RankBars } from "@/components/charts/Charts";
 import { logAudit } from "@/components/admin2/helpers";
 
-const COURIERS = [
-  { name: "TCS", note: "All major cities", on: true },
-  { name: "Leopards", note: "Nationwide, cash on delivery", on: true },
-  { name: "M&P", note: "Karachi, Lahore, Islamabad", on: true },
-  { name: "Trax", note: "Major cities", on: true },
-  { name: "PostEx", note: "Nationwide, cash on delivery", on: false },
-];
 
 export default function DeliveryPage() {
   const db = useDb();
   const toast = useToast();
-  const [couriers, setCouriers] = useState(COURIERS);
-  const [days, setDays] = useState("2–5 working days");
+  const couriers = db.couriers;
 
   const sellers = db.sellers.filter((s) => s.status === "active");
   const served = db.cities.filter((c) => c.active).length;
@@ -46,10 +38,10 @@ export default function DeliveryPage() {
         <StatCard label="Cities served" value={served} format={num} icon={MapPin} tone="pink" hint={`of ${db.cities.length} listed`} className="animate-fade-up" />
         <StatCard label="Cash on delivery cities" value={cod} format={num} icon={Banknote} tone="green" hint="shoppers can pay on arrival" className="animate-fade-up" style={stagger(1)} />
         <StatCard label="Average charge" value={Math.round(avg)} format={money} icon={Truck} tone="amber" hint="across sellers and cities" className="animate-fade-up" style={stagger(2)} />
-        <StatCard label="Active couriers" value={couriers.filter((c) => c.on).length} format={num} icon={Clock} tone="sky" hint={days} className="animate-fade-up" style={stagger(3)} />
+        <StatCard label="Active couriers" value={couriers.filter((c) => c.on).length} format={num} icon={Clock} tone="sky" hint="working with Gulsera" className="animate-fade-up" style={stagger(3)} />
       </div>
 
-      <div className="mt-6 grid gap-6 xl:grid-cols-3">
+      <div className="mt-6 grid grid-cols-1 gap-6 xl:grid-cols-3">
         <Card pad={false} className="xl:col-span-2">
           <div className="p-5 pb-3 md:p-6 md:pb-3"><CardHeader className="!mb-0" title="Service area" subtitle="Turn a city off to stop new orders there." /></div>
           <div className="thin-scroll overflow-x-auto">
@@ -75,15 +67,11 @@ export default function DeliveryPage() {
             <ul className="space-y-1">
               {couriers.map((c) => (
                 <li key={c.name} className="flex items-center justify-between gap-3 rounded-2xl px-2 py-2.5 hover:bg-gs-blush/40">
-                  <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gs-ivory text-[12px] font-bold text-gs-ink">{c.name.slice(0, 2).toUpperCase()}</span><div><p className="text-[14px] font-semibold">{c.name}</p><p className="text-[12px] text-gs-muted">{c.note}</p></div></div>
-                  <Toggle checked={c.on} onChange={(v) => { setCouriers(couriers.map((x) => (x.name === c.name ? { ...x, on: v } : x))); toast({ title: v ? `${c.name} enabled` : `${c.name} disabled`, body: "Courier list is saved in this preview only.", tone: "info" }); }} />
+                  <div className="flex items-center gap-3"><span className="grid h-10 w-10 place-items-center rounded-xl bg-gs-ivory text-[12px] font-bold text-gs-ink">{c.name.slice(0, 2).toUpperCase()}</span><div><p className="text-[14px] font-semibold">{c.name}</p></div></div>
+                  <Toggle checked={c.on} onChange={(v) => { patch("couriers", c.id, { on: v }); toast({ title: v ? `${c.name} enabled` : `${c.name} disabled` }); }} />
                 </li>
               ))}
             </ul>
-          </Card>
-          <Card>
-            <CardHeader title="Default delivery time" subtitle="Shown when a seller has not set their own" />
-            <div className="flex gap-2.5"><Input value={days} onChange={(e) => setDays(e.target.value)} aria-label="Default delivery time" /><Button onClick={() => { logAudit("Changed default delivery time", days); toast({ title: "Default delivery time saved", body: days }); }}>Save</Button></div>
           </Card>
         </div>
       </div>
@@ -108,7 +96,7 @@ export default function DeliveryPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title="Busiest cities" subtitle="Orders in the latest sample" />
+        <CardHeader title="Busiest cities" subtitle="Orders by delivery city" />
         <RankBars rows={[...db.cities].sort((a, b) => b.orders - a.orders).slice(0, 6).map((c) => ({ label: c.name, value: c.orders }))} format={num} />
       </Card>
     </div>

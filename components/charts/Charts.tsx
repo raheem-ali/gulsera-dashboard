@@ -91,7 +91,7 @@ export function AreaChart({ labels, series, height = 280, format = compact, lege
   const [hi, setHi] = useState<number | null>(null);
   const n = labels.length;
   const all = series.flatMap((s) => s.values);
-  const { max, step } = useMemo(() => niceMax(Math.max(...all, 1)), [all]);
+  const { max, step } = useMemo(() => niceMax(Math.max(...all, 4)), [all]);
   const W = Math.max(w, 280);
   const iw = W - PAD.l - PAD.r, ih = height - PAD.t - PAD.b;
   const x = (i: number) => PAD.l + (n === 1 ? iw / 2 : (i / (n - 1)) * iw);
@@ -160,7 +160,7 @@ export function BarChart({ labels, series, height = 260, format = compact, stack
   const [hi, setHi] = useState<number | null>(null);
   const n = labels.length;
   const totals = labels.map((_, i) => (stacked ? series.reduce((a, s) => a + s.values[i], 0) : Math.max(...series.map((s) => s.values[i]))));
-  const { max, step } = niceMax(Math.max(...totals, 1));
+  const { max, step } = niceMax(Math.max(...totals, 4));
   const W = Math.max(w, 280);
   const iw = W - PAD.l - PAD.r, ih = height - PAD.t - PAD.b;
   const slot = iw / n;
@@ -213,7 +213,8 @@ export function BarChart({ labels, series, height = 260, format = compact, stack
 export function Donut({ parts, total, centerLabel, size = 176, format = compact }: { parts: { name: string; value: number; color: string }[]; total?: number; centerLabel?: string; size?: number; format?: (n: number) => string }) {
   const uid = useId().replace(/:/g, "");
   const [hi, setHi] = useState<number | null>(null);
-  const sum = parts.reduce((a, p) => a + p.value, 0) || 1;
+  const real = parts.reduce((a, p) => a + p.value, 0);
+  const sum = real || 1;
   const r = size / 2 - 14;
   const gap = 0.012; // fraction of the ring left as a surface-coloured gap between fills
   let acc = 0;
@@ -235,7 +236,7 @@ export function Donut({ parts, total, centerLabel, size = 176, format = compact 
       </svg>
       <div className="pointer-events-none absolute inset-0 grid place-items-center text-center">
         <div>
-          <p className="text-[22px] font-semibold leading-none tracking-tight text-gs-ink tabular-nums">{shown ? format(shown.value) : format(total ?? sum)}</p>
+          <p className="text-[22px] font-semibold leading-none tracking-tight text-gs-ink tabular-nums">{shown ? format(shown.value) : format(total ?? real)}</p>
           <p className="mt-1 max-w-[90px] text-[11.5px] leading-tight text-gs-muted">{shown ? shown.name : centerLabel ?? "Total"}</p>
         </div>
       </div>
