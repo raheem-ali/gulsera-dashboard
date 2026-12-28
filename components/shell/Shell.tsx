@@ -11,6 +11,7 @@ import { ME, markLoaded, markNoticesRead, useDb, useLoaded } from "@/lib/db";
 import { loadLive } from "@/lib/live";
 import { cn, relTime, SITE_URL } from "@/lib/utils";
 import { sellerStats } from "@/lib/derive";
+import { canOpen, useRoles } from "@/lib/roles";
 import { navFor, ROLE_LABEL, type NavGroup } from "./nav";
 import { Avatar } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -225,7 +226,14 @@ export default function Shell({ role, children }: { role: Role; children: React.
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [palette, setPalette] = useState(false);
-  const groups = useMemo(() => navFor(role, db), [role, db]);
+  const [roles] = useRoles(role === "admin" && !!me && me.role === "admin");
+  const mine = useMemo(() => roles?.mine ?? [], [roles]); // nothing is open until the server says so
+  const groups = useMemo(() => {
+    const all = navFor(role, db);
+    if (role !== "admin") return all;
+    return all.map((g) => ({ ...g, items: g.items.filter((i) => canOpen(i.href, mine)) })).filter((g) => g.items.length);
+  }, [role, db, mine]);
+  const blocked = role === "admin" && !canOpen(path, mine);
 
   useEffect(() => { if (ready && !me) router.replace("/login"); }, [ready, me, router]);
   useEffect(() => { if (ready && me && me.role !== role) router.replace(`/${me.role}`); }, [ready, me, role, router]);
@@ -287,7 +295,7 @@ export default function Shell({ role, children }: { role: Role; children: React.
               <ProfileMenu role={role} />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{loadErr ? <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-card"><p className="text-[16px] font-semibold">We could not load your dashboard</p><p className="mt-2 text-[13.5px] text-gs-muted">{loadErr}</p><Button className="mt-5" onClick={fetchAll}>Try again</Button></div> : !loaded ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div> : children}</main>
+          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{loadErr ? <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-card"><p className="text-[16px] font-semibold">We could not load your dashboard</p><p className="mt-2 text-[13.5px] text-gs-muted">{loadErr}</p><Button className="mt-5" onClick={fetchAll}>Try again</Button></div> : !loaded ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div> : blocked ? <p className="mt-16 text-center text-gs-muted">{roles ? "Your role cannot open this page." : "Checking your access. If this stays, the server update is not installed."}</p> : children}</main>
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} role={role} items={flat} />

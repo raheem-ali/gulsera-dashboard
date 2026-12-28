@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, Copy, KeyRound, MailPlus, MoreHorizontal, Pencil, ShieldCheck, Trash2, UserPlus, Users } from "lucide-react";
 import { ME, patch, remove, useDb } from "@/lib/db";
 import { api } from "@/lib/api";
+import { useRoles } from "@/lib/roles";
 import { loadLive } from "@/lib/live";
 import type { Staff } from "@/lib/types";
 import { relTime } from "@/lib/utils";
@@ -18,13 +19,7 @@ import { PersonCell, logAudit } from "@/components/admin2/helpers";
 
 const ROLES: Staff["role"][] = ["Super admin", "Operations", "Support", "Finance", "Catalogue"];
 const AREAS = ["Orders", "Sellers and buyers", "Products and catalogue", "Homepage content", "Payments and payouts", "Reports", "Support tickets", "Staff and settings"];
-const MATRIX: Record<Staff["role"], boolean[]> = {
-  "Super admin": [true, true, true, true, true, true, true, true],
-  Operations: [true, true, false, false, false, true, true, false],
-  Support: [true, false, false, false, false, false, true, false],
-  Finance: [true, false, false, false, true, true, false, false],
-  Catalogue: [false, false, true, true, false, false, false, false],
-};
+const AREA_KEYS = ["orders", "users", "products", "homepage", "payments", "reports", "support", "staff"];
 const STAFF_KEY: Record<Staff["role"], string> = { "Super admin": "super_admin", Operations: "operations", Support: "support", Finance: "finance", Catalogue: "catalogue" };
 
 // Random 14 characters, without look-alikes such as 0/O and 1/l.
@@ -43,6 +38,22 @@ export default function StaffPage() {
   const [del, setDel] = useState<Staff | null>(null);
   const [creds, setCreds] = useState<{ name: string; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [roles, setRoles] = useRoles();
+  const [draft, setDraft] = useState<Record<string, string[]> | null>(null);
+  const matrix = draft ?? roles?.matrix ?? {};
+  const canEdit = !!roles?.mine.includes("staff");
+  const has = (r: Staff["role"], key: string) => r === "Super admin" || !!matrix[STAFF_KEY[r]]?.includes(key);
+  const toggle = (r: Staff["role"], key: string) => {
+    const k = STAFF_KEY[r], list = matrix[k] ?? [];
+    setDraft({ ...matrix, [k]: list.includes(key) ? list.filter((x) => x !== key) : [...list, key] });
+  };
+  const saveRoles = async () => {
+    try {
+      setRoles(await api("PUT", "/admin/roles", { matrix: draft }));
+      setDraft(null);
+      toast({ title: "Permissions saved" });
+    } catch (e) { toast({ title: "Could not save", body: e instanceof Error ? e.message : "Try again.", tone: "error" }); }
+  };
 
   const save = async () => {
     if (!modal || busy) return;
@@ -98,7 +109,7 @@ export default function StaffPage() {
       </Card>
 
       <Card className="mt-6">
-        <CardHeader title="What each role can do" subtitle="Access is checked by the server, not only hidden in the menu." />
+        <CardHeader title="What each role can do" subtitle="Click a box to allow or block, then save. Staff and settings is always super admin only." action={draft && <Button onClick={saveRoles}>Save permissions</Button>} />
         <div className="thin-scroll overflow-x-auto">
           <table className="w-full min-w-[640px] text-left text-[13.5px]">
             <thead><tr className="border-b border-gs-line text-[12px] font-semibold text-gs-muted"><th className="py-2.5 pr-4">Area</th>{ROLES.map((r) => <th key={r} className="px-3 py-2.5 text-center">{r}</th>)}</tr></thead>
@@ -106,7 +117,7 @@ export default function StaffPage() {
               {AREAS.map((a, i) => (
                 <tr key={a} className="border-b border-gs-line/70 last:border-0 hover:bg-gs-blush/30">
                   <td className="py-3 pr-4 font-medium">{a}</td>
-                  {ROLES.map((r) => <td key={r} className="px-3 py-3 text-center">{MATRIX[r][i] ? <span className="mx-auto grid h-6 w-6 place-items-center rounded-full bg-gs-greenSoft text-gs-green"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span> : <span className="text-gs-faint">–</span>}</td>)}
+                  {ROLES.map((r) => <td key={r} className="px-3 py-3 text-center"><input type="checkbox" className="h-5 w-5 accent-green-600" aria-label={`${r}: ${a}`} checked={has(r, AREA_KEYS[i])} disabled={!canEdit || r === "Super admin" || AREA_KEYS[i] === "staff"} onChange={() => toggle(r, AREA_KEYS[i])} /></td>)}
                 </tr>
               ))}
             </tbody>
@@ -120,7 +131,7 @@ export default function StaffPage() {
           <div className="space-y-4">
             <Field label="Full name"><Input value={modal.name} onChange={(e) => setModal({ ...modal, name: e.target.value })} placeholder="Zoya Anwar" /></Field>
             <Field label="Work email"><Input type="email" value={modal.email} onChange={(e) => setModal({ ...modal, email: e.target.value })} placeholder="name@company.com" /></Field>
-            <Field label="Role" hint={`Can access: ${AREAS.filter((_, i) => MATRIX[modal.role][i]).join(", ")}`}><Select value={modal.role} onChange={(e) => setModal({ ...modal, role: e.target.value as Staff["role"] })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+            <Field label="Role" hint={`Can access: ${AREAS.filter((_, i) => has(modal.role, AREA_KEYS[i])).join(", ")}`}><Select value={modal.role} onChange={(e) => setModal({ ...modal, role: e.target.value as Staff["role"] })}>{ROLES.map((r) => <option key={r}>{r}</option>)}</Select></Field>
             <Field label={modal.staff ? "New password" : "Password"} hint={modal.staff ? "Leave empty to keep the current one." : "At least 10 characters."}><Input value={modal.password} autoComplete="off" onChange={(e) => setModal({ ...modal, password: e.target.value })} /></Field>
             <Button variant="secondary" icon={<KeyRound className="h-4 w-4" />} onClick={() => setModal({ ...modal, password: newPassword() })}>Generate password</Button>
           </div>
