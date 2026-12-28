@@ -24,7 +24,7 @@ export default function Login() {
 
       <main className="relative w-full max-w-[420px] animate-fade-up rounded-[28px] border border-white/20 bg-white p-8 shadow-pop sm:p-10">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="mx-auto h-11 w-auto" />
+        <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="mx-auto h-16 w-auto" />
         <h1 className="mt-7 text-center text-[24px] font-semibold tracking-tight">Sign in</h1>
         <p className="mt-1 text-center text-[13.5px] text-gs-muted">Use the email and password for your Gulsera account.</p>
 

@@ -258,7 +258,7 @@ export default function Shell({ role, children }: { role: Role; children: React.
       <div className={cn("flex h-[76px] shrink-0 items-center justify-between px-5", collapsed && "lg:justify-center lg:px-0")}>
         <Link href={`/${role}`} aria-label="Gulsera dashboard home" className={cn(collapsed && "lg:hidden")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="h-9 w-auto" />
+          <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="h-11 w-auto" />
         </Link>
         {collapsed && <Link href={`/${role}`} className="hidden h-10 w-10 place-items-center rounded-xl bg-gs-burgundy font-promo text-[22px] text-white lg:grid" aria-label="Gulsera">G</Link>}
         <button onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("hidden h-9 w-9 place-items-center rounded-xl text-gs-muted transition hover:bg-gs-blush hover:text-gs-pink lg:grid", collapsed && "lg:hidden")}><PanelLeftClose className="h-5 w-5" strokeWidth={1.6} /></button>
