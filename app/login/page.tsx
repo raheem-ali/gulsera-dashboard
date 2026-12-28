@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/Button";
@@ -8,7 +9,9 @@ import { Field, Input } from "@/components/ui/Form";
 import { Callout } from "@/components/ui/Feedback";
 
 export default function Login() {
-  const { login } = useAuth();
+  const { login, me, ready } = useAuth();
+  const router = useRouter();
+  useEffect(() => { if (ready && me) router.replace(`/${me.role}`); }, [ready, me, router]);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
 
