@@ -24,7 +24,7 @@ export default function NewsletterPage() {
 
   const subs = db.subscribers;
   const active = subs.filter((s) => s.status === "subscribed");
-  const month = active.filter((s) => Date.now() - +new Date(s.at) < 30 * 86_400_000).length;
+  const month = active.filter((s) => Date.UTC(2026, 11, 17) - +new Date(s.at) < 30 * 86_400_000).length;
   const sources = ["Footer form", "Checkout", "Sign-up"].map((n, i) => ({ name: n, value: active.filter((s) => s.source === n).length, color: [CHART.pink, CHART.burgundy, CHART.rose][i] }));
   const audience = draft.audience === "all" ? active.length : active.filter((s) => s.source === draft.audience).length;
 

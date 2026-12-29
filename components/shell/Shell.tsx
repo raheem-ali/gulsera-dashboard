@@ -11,7 +11,6 @@ import { ME, markLoaded, markNoticesRead, useDb, useLoaded } from "@/lib/db";
 import { loadLive } from "@/lib/live";
 import { cn, relTime, SITE_URL } from "@/lib/utils";
 import { sellerStats } from "@/lib/derive";
-import { canOpen, useRoles } from "@/lib/roles";
 import { navFor, ROLE_LABEL, type NavGroup } from "./nav";
 import { Avatar } from "@/components/ui/Bits";
 import { Button } from "@/components/ui/Button";
@@ -220,25 +219,18 @@ export default function Shell({ role, children }: { role: Role; children: React.
   const path = usePathname();
   const router = useRouter();
   const db = useDb();
-  const { me, ready } = useAuth();
+  const { me, ready, signOut } = useAuth();
   const loaded = useLoaded();
   const [loadErr, setLoadErr] = useState("");
   const [collapsed, setCollapsed] = useState(false);
   const [mobile, setMobile] = useState(false);
   const [palette, setPalette] = useState(false);
-  const [roles] = useRoles(role === "admin" && !!me && me.role === "admin");
-  const mine = useMemo(() => roles?.mine ?? [], [roles]); // nothing is open until the server says so
-  const groups = useMemo(() => {
-    const all = navFor(role, db);
-    if (role !== "admin") return all;
-    return all.map((g) => ({ ...g, items: g.items.filter((i) => canOpen(i.href, mine)) })).filter((g) => g.items.length);
-  }, [role, db, mine]);
-  const blocked = role === "admin" && !canOpen(path, mine);
+  const groups = useMemo(() => navFor(role, db), [role, db]);
 
   useEffect(() => { if (ready && !me) router.replace("/login"); }, [ready, me, router]);
   useEffect(() => { if (ready && me && me.role !== role) router.replace(`/${me.role}`); }, [ready, me, role, router]);
   const fetchAll = () => { setLoadErr(""); loadLive(role).then(() => markLoaded(true)).catch((e: Error) => setLoadErr(e.message)); };
-  useEffect(() => { if (ready && me && me.role === role && !loaded) fetchAll(); }, [ready, me, role]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (ready && me && me.role === role && !loaded && (role !== "seller" || !me.sellerStatus || me.sellerStatus === "active")) fetchAll(); }, [ready, me, role]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => setMobile(false), [path]);
   useEffect(() => {
     const k = (e: KeyboardEvent) => { if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setPalette((v) => !v); } };
@@ -253,12 +245,27 @@ export default function Shell({ role, children }: { role: Role; children: React.
     return <div className="grid min-h-screen place-items-center"><div className="w-64 space-y-3"><Skeleton className="h-10" /><Skeleton className="h-4 w-2/3" /></div></div>;
   }
 
+  if (role === "seller" && me.role === "seller" && me.sellerStatus && me.sellerStatus !== "active") {
+    const waiting = me.sellerStatus === "pending";
+    return (
+      <div className="grid min-h-screen place-items-center bg-gs-ivory px-5">
+        <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-pop">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="mx-auto h-10 w-auto" />
+          <h1 className="mt-6 text-[22px] font-semibold">{waiting ? "Your shop is waiting for approval" : "Your shop is not active"}</h1>
+          <p className="mt-2 text-[14px] text-gs-muted">{waiting ? "We review new shops within 3 working days. You can sign in again later to see the result." : "Please contact Gulsera support to find out why."}</p>
+          <button onClick={signOut} className="mt-6 rounded-full bg-gs-pink px-7 py-2.5 text-[14px] font-semibold text-white">Sign out</button>
+        </div>
+      </div>
+    );
+  }
+
   const sidebar = (
     <>
       <div className={cn("flex h-[76px] shrink-0 items-center justify-between px-5", collapsed && "lg:justify-center lg:px-0")}>
         <Link href={`/${role}`} aria-label="Gulsera dashboard home" className={cn(collapsed && "lg:hidden")}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="h-11 w-auto" />
+          <img src="/gulsera/gulsera-wordmark.png" alt="Gulsera" className="h-9 w-auto" />
         </Link>
         {collapsed && <Link href={`/${role}`} className="hidden h-10 w-10 place-items-center rounded-xl bg-gs-burgundy font-promo text-[22px] text-white lg:grid" aria-label="Gulsera">G</Link>}
         <button onClick={() => setCollapsed((v) => !v)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} className={cn("hidden h-9 w-9 place-items-center rounded-xl text-gs-muted transition hover:bg-gs-blush hover:text-gs-pink lg:grid", collapsed && "lg:hidden")}><PanelLeftClose className="h-5 w-5" strokeWidth={1.6} /></button>
@@ -295,7 +302,7 @@ export default function Shell({ role, children }: { role: Role; children: React.
               <ProfileMenu role={role} />
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{loadErr ? <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-card"><p className="text-[16px] font-semibold">We could not load your dashboard</p><p className="mt-2 text-[13.5px] text-gs-muted">{loadErr}</p><Button className="mt-5" onClick={fetchAll}>Try again</Button></div> : !loaded ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div> : blocked ? <p className="mt-16 text-center text-gs-muted">{roles ? "Your role cannot open this page." : "Checking your access. If this stays, the server update is not installed."}</p> : children}</main>
+          <main className="mx-auto w-full max-w-[1560px] px-4 pb-16 pt-2 sm:px-6 lg:px-8">{loadErr ? <div className="mx-auto mt-16 max-w-md rounded-3xl bg-white p-8 text-center shadow-card"><p className="text-[16px] font-semibold">We could not load your dashboard</p><p className="mt-2 text-[13.5px] text-gs-muted">{loadErr}</p><Button className="mt-5" onClick={fetchAll}>Try again</Button></div> : !loaded ? <div className="space-y-4"><Skeleton className="h-28" /><Skeleton className="h-64" /></div> : children}</main>
         </div>
       </div>
       <CommandPalette open={palette} onClose={() => setPalette(false)} role={role} items={flat} />

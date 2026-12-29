@@ -1,14 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useAuth } from "@/lib/auth";
 import { useMemo, useState } from "react";
 import { ArrowRight, BadgeCheck, Banknote, Download, LifeBuoy, Percent, RotateCcw, ShoppingBag, Shirt, Star, Store, Users, Wallet } from "lucide-react";
 import { useDb } from "@/lib/db";
 import { METRICS, heat, metricSeries, sellerShares, yearTotal, type Metric } from "@/lib/analytics";
 import { delta, RANGES, sum, type Range } from "@/lib/data/series";
 import { orderStatus, platformStats } from "@/lib/derive";
-import { cn, compact, fmtDate, money, moneyShort, num, relTime, greeting } from "@/lib/utils";
+import { cn, compact, fmtDate, money, moneyShort, num, relTime } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader, PageHeader, StatCard } from "@/components/ui/Surface";
 import { Segmented } from "@/components/ui/Form";
@@ -20,7 +19,6 @@ import type { OrderStatus } from "@/lib/types";
 const STATUS_COLORS: Record<string, string> = { delivered: CHART.pink, shipped: CHART.burgundy, packed: CHART.rose, confirmed: CHART.ink, placed: CHART.green, cancelled: CHART.grey };
 
 export default function AdminOverview() {
-  const { me } = useAuth();
   const db = useDb();
   const toast = useToast();
   const loading = useDemoLoading();
@@ -70,12 +68,12 @@ export default function AdminOverview() {
     { label: "Active sellers", value: db.sellers.filter((s) => s.status === "active").length, format: num, hint: `${pendingSellers.length} waiting for approval`, icon: BadgeCheck, tone: "amber" as const },
     { label: "Average order value", value: Math.round(ps.gmv / Math.max(1, ps.live)), format: money, hint: "after delivery fees", icon: ShoppingBag, tone: "ink" as const },
     { label: "Cash with couriers", value: codHeld, format: moneyShort, hint: "to be remitted", icon: Wallet, tone: "pink" as const },
-    { label: "Return rate", value: Math.round((db.returns.length / Math.max(1, db.orders.filter((o) => orderStatus(o) === "delivered").length)) * 1000) / 10, format: (n: number) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
+    { label: "Return rate", value: Math.round((db.returns.length / Math.max(1, db.orders.filter((o) => orderStatus(o) === "delivered").length)) * 1000) / 10, format: (n) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
   ];
 
   return (
     <div>
-      <PageHeader title={greeting(me?.name)} description={`Here is how Gulsera is doing today, ${fmtDate(Date.now(), { weekday: "long", day: "numeric", month: "long" })}.`}
+      <PageHeader title="Good evening, Amina" description={`Here is how Gulsera is doing today, ${fmtDate(Date.UTC(2026, 11, 17), { weekday: "long", day: "numeric", month: "long" })}.`}
         actions={<><Button variant="secondary" icon={<Download className="h-4 w-4" />} onClick={() => toast({ title: "Report is being prepared", body: "We will email the CSV when it is ready.", tone: "info" })}>Export report</Button><Button href="/admin/reports" iconRight={<ArrowRight className="h-4 w-4" />}>Open reports</Button></>} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

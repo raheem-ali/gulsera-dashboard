@@ -25,7 +25,7 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
   const [name, setName] = useState(product?.name ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [compareAt, setCompareAt] = useState(product?.compareAt ? String(product.compareAt) : "");
-  const [category, setCategory] = useState(product?.category ?? db.categories[0]?.slug ?? "");
+  const [category, setCategory] = useState(product?.category ?? db.categories[0]?.id ?? "");
   const [occasions, setOccasions] = useState<string[]>(product?.occasions ?? []);
   const [collection, setCollection] = useState(product?.collection ?? "");
   const [sizes, setSizes] = useState<string[]>(product?.sizes ?? ["S", "M", "L"]);
@@ -93,8 +93,8 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
               <Field label="Product name" error={errors.name} className="sm:col-span-2"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Embroidered lawn kurti" /></Field>
               <Field label="Price" error={errors.price}><Input prefix="PKR" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} placeholder="4400" /></Field>
               <Field label="Original price (optional)" hint="Fill this in to show a sale" error={errors.compare}><Input prefix="PKR" inputMode="numeric" value={compareAt} onChange={(e) => setCompareAt(e.target.value.replace(/\D/g, ""))} placeholder="6000" /></Field>
-              <Field label="Category"><Select value={category} onChange={(e) => setCategory(e.target.value)}>{db.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>
-              <Field label="Collection (optional)"><Select value={collection} onChange={(e) => setCollection(e.target.value)}><option value="">None</option>{db.collections.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>
+              <Field label="Category"><Select value={category} onChange={(e) => setCategory(e.target.value)}>{db.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+              <Field label="Collection (optional)"><Select value={collection} onChange={(e) => setCollection(e.target.value)}><option value="">None</option>{db.collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
               <Field label="Fabric"><Input value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder="e.g. Lawn" /></Field>
               <Field label="Stock" error={errors.stock}><Input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} placeholder="12" /></Field>
               <Field label="Description" className="sm:col-span-2"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Fit, fabric feel and care. Customers read this before ordering." /></Field>
@@ -123,7 +123,7 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
           <Card>
             <CardHeader title="Where shoppers find it" />
             <p className="mb-2 text-[13px] font-medium">Occasions</p>
-            <ChipSelect options={db.occasions.map((o) => ({ key: o.slug, label: o.name }))} value={occasions} onChange={setOccasions} />
+            <ChipSelect options={db.occasions.map((o) => ({ key: o.id, label: o.name }))} value={occasions} onChange={setOccasions} />
             <div className="mt-6"><Toggle checked={isNew} onChange={setIsNew} label="Show in New arrivals" description="Adds a New tag for the first weeks after you list it." /></div>
           </Card>
         </div>

@@ -58,10 +58,3 @@ export function mulberry32(seed: number) {
 }
 export const clamp = (n: number, a: number, b: number) => Math.min(b, Math.max(a, n));
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
-
-/** "Good morning, Syed", using the signed-in person's first name and local time. */
-export const greeting = (name?: string) => {
-  const h = new Date().getHours();
-  const first = name?.trim().split(/\s+/)[0];
-  return `Good ${h < 12 ? "morning" : h < 17 ? "afternoon" : "evening"}${first ? `, ${first}` : ""}`;
-};

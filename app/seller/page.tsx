@@ -1,6 +1,5 @@
 "use client";
 
-import { useAuth } from "@/lib/auth";
 import { ME } from "@/lib/db";
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -8,7 +7,7 @@ import { AlertTriangle, ArrowRight, Boxes, ExternalLink, Landmark, Package, Pack
 import { metricSeries, yearTotal, delta, sum, type Metric } from "@/lib/analytics";
 import { RANGES, type Range } from "@/lib/data/series";
 import { NEXT_LABEL, NEXT_STATUS } from "@/lib/derive";
-import { cn, compact, fmtDate, money, moneyShort, num, relTime, SITE_URL, greeting } from "@/lib/utils";
+import { cn, compact, fmtDate, money, moneyShort, num, relTime, SITE_URL } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { BrandPanel, Card, CardHeader, PageHeader, StatCard } from "@/components/ui/Surface";
 import { Segmented } from "@/components/ui/Form";
@@ -18,7 +17,6 @@ import { Avatar, Stars, Thumb, stagger } from "@/components/ui/Bits";
 import { stockLabel, updateSub, useMine } from "@/components/seller/common";
 
 export default function SellerOverview() {
-  const { me } = useAuth();
   const { db, seller, products, rows, stats, share } = useMine();
   const toast = useToast();
   const loading = useDemoLoading();
@@ -45,12 +43,12 @@ export default function SellerOverview() {
     { label: "Cash to collect", value: stats.pendingCod, format: moneyShort, hint: "COD on open orders", icon: Truck, tone: "sky" as const },
     { label: "Live products", value: live, format: num, hint: `${products.length - live} not live`, icon: Package, tone: "ink" as const },
     { label: "Low stock", value: lowStock.length, format: num, hint: "5 or fewer left", icon: Boxes, tone: "amber" as const },
-    { label: "Shop rating", value: seller.rating, format: (n: number) => n.toFixed(1), hint: `${myReviews.length} published reviews`, icon: Star, tone: "pink" as const },
+    { label: "Shop rating", value: seller.rating, format: (n) => n.toFixed(1), hint: `${myReviews.length} published reviews`, icon: Star, tone: "pink" as const },
   ];
 
   return (
     <div>
-      <PageHeader title={greeting(me?.name)} description={`${seller.name} · ${fmtDate(Date.now(), { weekday: "long", day: "numeric", month: "long" })}`}
+      <PageHeader title="Good evening, Noor" description={`${seller.name} · ${fmtDate(Date.UTC(2026, 11, 17), { weekday: "long", day: "numeric", month: "long" })}`}
         actions={<><Button variant="secondary" href={`${SITE_URL}/brand/${seller.id}`} external icon={<ExternalLink className="h-4 w-4" />}>View my shop</Button><Button href="/seller/products/new" icon={<Plus className="h-4 w-4" />}>Add product</Button></>} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

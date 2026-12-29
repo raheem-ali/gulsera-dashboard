@@ -31,7 +31,7 @@ export default function BuyerOverview() {
 
   // Spending by month for the last six months, from real orders.
   const spend = useMemo(() => {
-    const now = new Date();
+    const now = new Date(Date.UTC(2026, 11, 17));
     const buckets = Array.from({ length: 6 }, (_, i) => { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - (5 - i), 1)); return { y: d.getUTCFullYear(), m: d.getUTCMonth(), v: 0 }; });
     orders.filter((o) => !["cancelled", "returned"].includes(orderStatus(o))).forEach((o) => { const d = new Date(o.createdAt); const b = buckets.find((x) => x.y === d.getUTCFullYear() && x.m === d.getUTCMonth()); if (b) b.v += o.total; });
     return buckets;
