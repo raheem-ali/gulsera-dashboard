@@ -68,7 +68,7 @@ export default function AdminOverview() {
     { label: "Active sellers", value: db.sellers.filter((s) => s.status === "active").length, format: num, hint: `${pendingSellers.length} waiting for approval`, icon: BadgeCheck, tone: "amber" as const },
     { label: "Average order value", value: Math.round(ps.gmv / Math.max(1, ps.live)), format: money, hint: "after delivery fees", icon: ShoppingBag, tone: "ink" as const },
     { label: "Cash with couriers", value: codHeld, format: moneyShort, hint: "to be remitted", icon: Wallet, tone: "pink" as const },
-    { label: "Return rate", value: Math.round((db.returns.length / Math.max(1, db.orders.filter((o) => orderStatus(o) === "delivered").length)) * 1000) / 10, format: (n) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
+    { label: "Return rate", value: Math.round((db.returns.length / Math.max(1, db.orders.filter((o) => orderStatus(o) === "delivered").length)) * 1000) / 10, format: (n: number) => `${n.toFixed(1)}%`, hint: "of delivered orders", icon: RotateCcw, tone: "rose" as const },
   ];
 
   return (
