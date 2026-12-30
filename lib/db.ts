@@ -11,7 +11,7 @@ import { loadLive } from "@/lib/live";
 
 export const emptyDb = (): DB => ({
   sellers: [], buyers: [], products: [], orders: [], reviews: [], returns: [], payouts: [], tickets: [], coupons: [], notices: { admin: [], seller: [], buyer: [] },
-  audit: [], staff: [], slides: [], campaigns: [], subscribers: [], categories: [], occasions: [], collections: [], addresses: [], cities: [], couriers: [], saved: [],
+  audit: [], staff: [], slides: [], campaigns: [], subscribers: [], categories: [], subcategories: [], occasions: [], collections: [], addresses: [], cities: [], couriers: [], saved: [],
   settings: { siteName: "Gulsera", supportEmail: "", currency: "PKR", defaultCommission: 10, cod: true, cardOnDelivery: true, jazzcash: false, easypaisa: false, autoApproveProducts: false, payoutSchedule: "", minPayout: 5000, returnWindowDays: 7, codFee: 0 },
 });
 

@@ -74,11 +74,12 @@ export type HeroSlide = { id: string; kicker: string; title: string; copy: strin
 export type Campaign = { id: string; name: string; placement: string; image: string; discount: string; starts: string; ends: string; status: "live" | "scheduled" | "ended"; clicks: number };
 export type Subscriber = { id: string; email: string; at: string; source: string; status: "subscribed" | "unsubscribed" };
 export type Address = { id: string; label: string; name: string; phone: string; line1: string; area: string; city: string; isDefault: boolean };
-export type CatalogueItem = { id: string; name: string; slug: string; image?: string; count: number; active: boolean; icon?: string };
+export type CatalogueItem = { id: string; name: string; slug: string; image?: string; count: number; active: boolean; icon?: string; parent?: string; menuSort?: number };
 
 export type CatalogueSeller = { slug: string; name: string; city: string; about: string; orderEmail: string; logoText: string; delivery: DeliverySettings };
 export type CatalogueProduct = {
   id: string; slug: string; name: string; price: number; compareAt?: number; images: string[]; category: string; occasions: string[]; collection?: string; seller: string;
+  subcategory?: string; stitch?: "stitched" | "unstitched"; pieces?: number; season?: string;
   sizes: string[]; colors: { name: string; hex: string }[]; stock: number; fabric: string; description: string; newArrival?: boolean; createdAt: number;
 };
 export type City = { id: string; name: string; active: boolean; cod: boolean; orders: number };
@@ -90,5 +91,5 @@ export type Courier = { id: string; name: string; on: boolean };
 export type DB = {
   sellers: SellerAccount[]; buyers: Buyer[]; products: ProductRow[]; orders: Order[]; reviews: Review[]; returns: ReturnRequest[]; payouts: Payout[]; tickets: Ticket[];
   coupons: Coupon[]; notices: Record<Role, Notice[]>; audit: AuditLog[]; staff: Staff[]; slides: HeroSlide[]; campaigns: Campaign[]; subscribers: Subscriber[];
-  categories: CatalogueItem[]; occasions: CatalogueItem[]; collections: CatalogueItem[]; addresses: Address[]; cities: City[]; couriers: Courier[]; saved: string[]; settings: Settings;
+  categories: CatalogueItem[]; subcategories: CatalogueItem[]; occasions: CatalogueItem[]; collections: CatalogueItem[]; addresses: Address[]; cities: City[]; couriers: Courier[]; saved: string[]; settings: Settings;
 };

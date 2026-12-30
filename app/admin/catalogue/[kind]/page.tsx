@@ -15,9 +15,10 @@ import { EmptyState, useToast, useDemoLoading } from "@/components/ui/Feedback";
 import { Thumb, stagger } from "@/components/ui/Bits";
 import { IMAGE_CHOICES, logAudit, slugify } from "@/components/admin2/helpers";
 
-type Kind = "categories" | "occasions" | "collections";
-const KINDS: Record<Kind, { label: string; one: string; text: string; image: boolean }> = {
+type Kind = "categories" | "subcategories" | "occasions" | "collections";
+const KINDS: Record<Kind, { label: string; one: string; text: string; image: boolean; sub?: boolean }> = {
   categories: { label: "Categories", one: "category", text: "The main way shoppers browse: kurtis, abayas, winter wear and so on.", image: true },
+  subcategories: { label: "Subcategories", one: "subcategory", text: "The second level under a category: for example Kurtis and Pret under Ready to Wear.", image: false, sub: true },
   occasions: { label: "Occasions", one: "occasion", text: "Shop-by-occasion filters shown on the storefront and in search.", image: false },
   collections: { label: "Collections", one: "collection", text: "Curated edits that appear on the home page and in the shop-all menu.", image: true },
 };
@@ -51,8 +52,13 @@ export default function CataloguePage({ params }: { params: { kind: string } }) 
         <span><span className="block font-semibold">{r.name}</span><span className="block text-[12px] text-gs-muted">/{r.slug}</span></span>
       </span>
     ) },
+    ...(meta.sub ? [{ key: "parent", header: "Category", sortable: true, value: (r: CatalogueItem) => db.categories.find((x) => x.slug === r.parent)?.name ?? "", cell: (r: CatalogueItem) => <span>{db.categories.find((x) => x.slug === r.parent)?.name ?? "None"}</span> } as Column<CatalogueItem>] : []),
+    ...(kind === "categories" ? [
+      { key: "subs", header: "Subcategories", hide: "md", cell: (r: CatalogueItem) => <span className="tabular-nums">{db.subcategories.filter((x) => x.parent === r.slug).length}</span> } as Column<CatalogueItem>,
+      { key: "menu", header: "In menu", hide: "md", sortable: true, value: (r: CatalogueItem) => r.menuSort ?? 999, cell: (r: CatalogueItem) => <span className="text-gs-muted">{r.menuSort === undefined ? "No" : `Position ${r.menuSort + 1}`}</span> } as Column<CatalogueItem>,
+    ] : []),
     { key: "count", header: "Products", sortable: true, value: (r) => r.count, cell: (r) => <span className="tabular-nums">{r.count}</span>, hide: "sm" },
-    { key: "icon", header: "Icon", hide: "md", cell: (r) => <span className="text-gs-muted">{r.icon ?? "Photo"}</span> },
+    ...(meta.sub || kind === "categories" ? [] : [{ key: "icon", header: "Icon", hide: "md", cell: (r: CatalogueItem) => <span className="text-gs-muted">{r.icon ?? "Photo"}</span> } as Column<CatalogueItem>]),
     { key: "active", header: "Visible on store", cell: (r) => <Toggle checked={r.active} onChange={(v) => { patch(kind, r.id, { active: v } as Partial<CatalogueItem>); toast({ title: v ? `${r.name} is visible` : `${r.name} is hidden`, body: "Shoppers will see the change on the next page load." }); logAudit(v ? "Showed " + meta.one : "Hid " + meta.one, r.name); }} /> },
     { key: "actions", header: "", align: "right", cell: (r) => (
       <Menu label={`Actions for ${r.name}`} trigger={<span className="grid h-9 w-9 place-items-center rounded-xl hover:bg-gs-ivory"><Pencil className="h-4 w-4" /></span>}
@@ -80,7 +86,7 @@ export default function CataloguePage({ params }: { params: { kind: string } }) 
       </Card>
 
       <EditModal key={`${kind}-${edit === null ? "x" : edit === "new" ? "new" : edit.id}`} open={edit !== null} item={edit === "new" ? null : edit} kind={kind} onClose={() => setEdit(null)} />
-      <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger confirmLabel="Delete" title={`Delete ${del?.name ?? meta.one}?`} text={`Products keep their data, but shoppers will no longer see this ${meta.one} on the storefront. This cannot be undone.`}
+      <ConfirmDialog open={!!del} onClose={() => setDel(null)} danger confirmLabel="Delete" title={`Delete ${del?.name ?? meta.one}?`} text={`${kind === "categories" ? "Its subcategories are deleted too. " : ""}Products keep their data, but shoppers will no longer see this ${meta.one} on the storefront. This cannot be undone.`}
         onConfirm={() => { if (!del) return; remove(kind, del.id); logAudit(`Deleted ${meta.one}`, del.name); toast({ title: `${del.name} deleted` }); }} />
     </div>
   );
@@ -88,7 +94,11 @@ export default function CataloguePage({ params }: { params: { kind: string } }) 
 
 function EditModal({ open, item, kind, onClose }: { open: boolean; item: CatalogueItem | null; kind: Kind; onClose: () => void }) {
   const toast = useToast();
+  const db = useDb();
   const meta = KINDS[kind];
+  const [parent, setParent] = useState(item?.parent ?? db.categories[0]?.slug ?? "");
+  const [inMenu, setInMenu] = useState(item?.menuSort !== undefined);
+  const [menuPos, setMenuPos] = useState(String((item?.menuSort ?? db.categories.filter((c) => c.menuSort !== undefined).length) + 1));
   const [name, setName] = useState(item?.name ?? "");
   const [slug, setSlug] = useState(item?.slug ?? "");
   const [image, setImage] = useState(item?.image ?? IMAGE_CHOICES[7].v);
@@ -100,13 +110,15 @@ function EditModal({ open, item, kind, onClose }: { open: boolean; item: Catalog
   const save = () => {
     setTouched(true);
     if (name.trim().length < 2) return;
-    const s = slug.trim() || slugify(name);
+    if (meta.sub && !parent) return toast({ title: "Pick a category first", body: "A subcategory belongs to a category.", tone: "error" });
+    const s = meta.sub && !item ? `${parent}-${slugify(name)}` : slug.trim() || slugify(name);
+    const tree = meta.sub ? { parent } : kind === "categories" ? { menuSort: inMenu ? Math.max(0, (Number(menuPos) || 1) - 1) : undefined } : {};
     if (item) {
-      patch(kind, item.id, { name: name.trim(), slug: s, image: meta.image ? image : undefined, icon: meta.image ? item.icon : icon, active } as Partial<CatalogueItem>);
+      patch(kind, item.id, { name: name.trim(), slug: s, image: meta.image ? image : undefined, icon: meta.image ? item.icon : icon, active, ...tree } as Partial<CatalogueItem>);
       logAudit(`Edited ${meta.one}`, name.trim());
       toast({ title: `${name.trim()} updated` });
     } else {
-      add(kind, { id: s || uid("c"), name: name.trim(), slug: s, image: meta.image ? image : undefined, icon: meta.image ? undefined : icon, active, count: 0 } as CatalogueItem);
+      add(kind, { id: s || uid("c"), name: name.trim(), slug: s, image: meta.image ? image : undefined, icon: meta.image ? undefined : icon, active, count: 0, ...tree } as CatalogueItem);
       logAudit(`Created ${meta.one}`, name.trim());
       toast({ title: `${name.trim()} added`, body: "Assign products to it from the Products page." });
     }
@@ -118,6 +130,7 @@ function EditModal({ open, item, kind, onClose }: { open: boolean; item: Catalog
       footer={<div className="flex justify-end gap-2.5"><Button variant="secondary" onClick={onClose}>Cancel</Button><Button onClick={save}>{item ? "Save changes" : `Add ${meta.one}`}</Button></div>}>
       <div className="space-y-4">
         <Field label="Name" error={bad ? "Enter a name with at least 2 letters." : undefined}><Input value={name} onChange={(e) => { setName(e.target.value); if (!item) setSlug(slugify(e.target.value)); }} placeholder={kind === "categories" ? "Winter wear" : kind === "occasions" ? "Festive" : "Lawn classics"} /></Field>
+        {meta.sub && <Field label="Category" hint="The main category this sits under."><Select value={parent} onChange={(e) => setParent(e.target.value)}>{db.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>}
         <Field label="Link name" hint="Used in the storefront address, for example /explore?category=winter-wear."><Input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} prefix="/" /></Field>
         {meta.image ? (
           <Field label="Picture">
@@ -126,8 +139,14 @@ function EditModal({ open, item, kind, onClose }: { open: boolean; item: Catalog
               <Select value={image} onChange={(e) => setImage(e.target.value)}>{IMAGE_CHOICES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</Select>
             </div>
           </Field>
-        ) : (
+        ) : meta.sub ? null : (
           <Field label="Icon"><Select value={icon} onChange={(e) => setIcon(e.target.value)}>{ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select></Field>
+        )}
+        {kind === "categories" && (
+          <div className="space-y-3">
+            <Toggle checked={inMenu} onChange={setInMenu} label="Show in the website menu" description="Main categories in the top menu, left to right." />
+            {inMenu && <Field label="Menu position" hint="1 is the first item on the left."><Input inputMode="numeric" value={menuPos} onChange={(e) => setMenuPos(e.target.value.replace(/\D/g, ""))} /></Field>}
+          </div>
         )}
         <Toggle checked={active} onChange={setActive} label="Visible on the storefront" description="Turn off to hide it without deleting." />
       </div>

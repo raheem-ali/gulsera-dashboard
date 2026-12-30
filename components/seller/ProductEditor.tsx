@@ -25,7 +25,11 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
   const [name, setName] = useState(product?.name ?? "");
   const [price, setPrice] = useState(product ? String(product.price) : "");
   const [compareAt, setCompareAt] = useState(product?.compareAt ? String(product.compareAt) : "");
-  const [category, setCategory] = useState(product?.category ?? db.categories[0]?.id ?? "");
+  const [category, setCategory] = useState(product?.category ?? db.categories[0]?.slug ?? "");
+  const [subcategory, setSubcategory] = useState(product?.subcategory ?? "");
+  const [stitch, setStitch] = useState<string>(product?.stitch ?? "");
+  const [pieces, setPieces] = useState(product?.pieces ? String(product.pieces) : "");
+  const [season, setSeason] = useState(product?.season ?? "");
   const [occasions, setOccasions] = useState<string[]>(product?.occasions ?? []);
   const [collection, setCollection] = useState(product?.collection ?? "");
   const [sizes, setSizes] = useState<string[]>(product?.sizes ?? ["S", "M", "L"]);
@@ -56,7 +60,7 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
   const save = (status: ProductStatus) => {
     if (!validate(status !== "draft")) return toast({ title: "Check the highlighted fields", tone: "error" });
     const body = {
-      name: name.trim(), price: Number(price) || 0, compareAt: compareAt ? Number(compareAt) : undefined, images, category, occasions, collection: collection || undefined,
+      name: name.trim(), price: Number(price) || 0, compareAt: compareAt ? Number(compareAt) : undefined, images, category, subcategory: subcategory || undefined, stitch: (stitch || undefined) as ProductRow["stitch"], pieces: pieces ? Number(pieces) : undefined, season: season || undefined, occasions, collection: collection || undefined,
       sizes, colors, stock: Number(stock) || 0, fabric: fabric.trim(), description: description.trim(), newArrival: isNew,
     };
     if (product) {
@@ -93,9 +97,13 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
               <Field label="Product name" error={errors.name} className="sm:col-span-2"><Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Embroidered lawn kurti" /></Field>
               <Field label="Price" error={errors.price}><Input prefix="PKR" inputMode="numeric" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))} placeholder="4400" /></Field>
               <Field label="Original price (optional)" hint="Fill this in to show a sale" error={errors.compare}><Input prefix="PKR" inputMode="numeric" value={compareAt} onChange={(e) => setCompareAt(e.target.value.replace(/\D/g, ""))} placeholder="6000" /></Field>
-              <Field label="Category"><Select value={category} onChange={(e) => setCategory(e.target.value)}>{db.categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-              <Field label="Collection (optional)"><Select value={collection} onChange={(e) => setCollection(e.target.value)}><option value="">None</option>{db.collections.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+              <Field label="Category"><Select value={category} onChange={(e) => { setCategory(e.target.value); setSubcategory(""); }}>{db.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>
+              <Field label="Subcategory" hint="Helps shoppers find it"><Select value={subcategory} onChange={(e) => setSubcategory(e.target.value)}><option value="">None</option>{db.subcategories.filter((s) => s.parent === category).map((s) => <option key={s.id} value={s.slug}>{s.name}</option>)}</Select></Field>
+              <Field label="Collection (optional)"><Select value={collection} onChange={(e) => setCollection(e.target.value)}><option value="">None</option>{db.collections.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>
               <Field label="Fabric"><Input value={fabric} onChange={(e) => setFabric(e.target.value)} placeholder="e.g. Lawn" /></Field>
+              <Field label="Stitched or unstitched"><Select value={stitch} onChange={(e) => setStitch(e.target.value)}><option value="">Not set</option><option value="stitched">Stitched</option><option value="unstitched">Unstitched</option></Select></Field>
+              <Field label="Number of pieces"><Select value={pieces} onChange={(e) => setPieces(e.target.value)}><option value="">Not set</option>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n} piece{n > 1 ? "s" : ""}</option>)}</Select></Field>
+              <Field label="Season"><Select value={season} onChange={(e) => setSeason(e.target.value)}><option value="">Not set</option><option value="summer">Summer</option><option value="winter">Winter</option><option value="spring">Spring</option><option value="autumn">Autumn</option><option value="all">All seasons</option></Select></Field>
               <Field label="Stock" error={errors.stock}><Input inputMode="numeric" value={stock} onChange={(e) => setStock(e.target.value.replace(/\D/g, ""))} placeholder="12" /></Field>
               <Field label="Description" className="sm:col-span-2"><Textarea value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Fit, fabric feel and care. Customers read this before ordering." /></Field>
             </div>
@@ -123,7 +131,7 @@ export function ProductEditor({ product }: { product?: ProductRow }) {
           <Card>
             <CardHeader title="Where shoppers find it" />
             <p className="mb-2 text-[13px] font-medium">Occasions</p>
-            <ChipSelect options={db.occasions.map((o) => ({ key: o.id, label: o.name }))} value={occasions} onChange={setOccasions} />
+            <ChipSelect options={db.occasions.map((o) => ({ key: o.slug, label: o.name }))} value={occasions} onChange={setOccasions} />
             <div className="mt-6"><Toggle checked={isNew} onChange={setIsNew} label="Show in New arrivals" description="Adds a New tag for the first weeks after you list it." /></div>
           </Card>
         </div>

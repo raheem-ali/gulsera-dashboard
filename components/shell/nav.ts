@@ -30,7 +30,7 @@ export function navFor(role: Role, db: DB): NavGroup[] {
       ] },
       { title: "Storefront", items: [
         { label: "Catalogue", href: "/admin/catalogue", icon: Layers, children: [
-          { label: "Categories", href: "/admin/catalogue/categories" }, { label: "Occasions", href: "/admin/catalogue/occasions" }, { label: "Collections", href: "/admin/catalogue/collections" },
+          { label: "Categories", href: "/admin/catalogue/categories" }, { label: "Subcategories", href: "/admin/catalogue/subcategories" }, { label: "Occasions", href: "/admin/catalogue/occasions" }, { label: "Collections", href: "/admin/catalogue/collections" },
         ] },
         { label: "Homepage", href: "/admin/homepage", icon: ImageIcon },
         { label: "Reviews", href: "/admin/reviews", icon: Star },

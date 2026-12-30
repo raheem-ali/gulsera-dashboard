@@ -12,11 +12,11 @@ const R = () => ME.role as "buyer" | "seller" | "admin";
 const num = (s: string) => Number(s);
 const slugId = (list: { slug: string; id: string }[], slug?: string) => (slug ? Number(list.find((x) => x.slug === slug)?.id) || null : null);
 const STAFF_KEY: Record<string, string> = { "Super admin": "super_admin", Operations: "operations", Support: "support", Finance: "finance", Catalogue: "catalogue" };
-const CATALOGUE = ["categories", "occasions", "collections"];
+const CATALOGUE = ["categories", "subcategories", "occasions", "collections"];
 
 const productBody = (p: Row, db: DB) => ({
   name: p.name, description: p.description ?? "", price: p.price, compare_price: p.compareAt ?? null,
-  category_id: slugId(db.categories, p.category), collection_id: slugId(db.collections, p.collection),
+  category_id: slugId(db.categories, p.category), subcategory_id: slugId(db.subcategories, p.subcategory), stitch: p.stitch || null, pieces: p.pieces || null, season: p.season || null, collection_id: slugId(db.collections, p.collection),
   images: p.images ?? [], colors: p.colors ?? [], sizes: p.sizes ?? [], stock_total: p.stock ?? 0, fabric: p.fabric ?? "", occasions: p.occasions ?? [], new_arrival: !!p.newArrival,
 });
 const couponBody = (c: Row) => ({
@@ -25,7 +25,7 @@ const couponBody = (c: Row) => ({
 const slideBody = (s: Row) => ({ eyebrow: s.kicker, title: s.title, subtitle: s.copy, link: s.href, image: s.image, active: !!s.active });
 const campaignBody = (c: Row) => ({ name: c.name, placement: c.placement, image: c.image, discount: c.discount, starts_at: c.starts || null, ends_at: c.ends || null, active: c.status !== "ended" });
 const addressBody = (a: Row) => ({ label: a.label, name: a.name, phone: a.phone, line1: a.line1, area: a.area || null, city: a.city });
-const catalogueBody = (c: Row) => ({ name: c.name, image: c.image ?? null, icon: c.icon ?? null, visible: !!c.active });
+const catalogueBody = (c: Row, db: DB) => ({ name: c.name, image: c.image ?? null, icon: c.icon ?? null, visible: !!c.active, parent_id: c.parent ? slugId(db.categories, c.parent) : null, menu_sort: c.menuSort ?? null });
 const deliveryBody = (d: Row) => ({
   delivery_days: d.days,
   rates: [...Object.entries(d.rates as Record<string, number | null>).map(([city, v]) => ({ city, charge: v, enabled: v !== null })), { city: "*", charge: d.otherCities, enabled: d.otherCities !== null }],
@@ -38,8 +38,9 @@ export async function write(op: "patch" | "add" | "remove", table: string, id: s
   const D = (path: string) => api("DELETE", path);
 
   if (CATALOGUE.includes(table)) {
-    if (op === "add") return void (await P(`/admin/catalogue/${table}`, catalogueBody(m)));
-    if (op === "patch") return void (await U(`/admin/catalogue/${table}/${id}`, catalogueBody(m)));
+    const kind = table === "subcategories" ? "categories" : table; // sub-categories are categories that have a parent
+    if (op === "add") return void (await P(`/admin/catalogue/${kind}`, catalogueBody(m, db)));
+    if (op === "patch") return void (await U(`/admin/catalogue/${kind}/${id}`, catalogueBody(m, db)));
     return void (await D(`/admin/catalogue-items/${id}`));
   }
 

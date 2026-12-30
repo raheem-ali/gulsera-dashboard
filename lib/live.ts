@@ -11,7 +11,7 @@ type Id = number;
 type R = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
 type Raw = {
   orders?: R[]; products?: R[]; sellers?: R[]; buyers?: R[]; returns?: R[]; reviews?: R[]; payouts?: R[]; coupons?: R[]; tickets?: R[]; notices?: R[]; audit?: R[]; staff?: R[];
-  slides?: R[]; campaigns?: R[]; subscribers?: R[]; addresses?: R[]; saved?: Id[]; categories: R[]; occasions: R[]; collections: R[]; cities: R[]; couriers: R[]; settings: R;
+  slides?: R[]; campaigns?: R[]; subscribers?: R[]; addresses?: R[]; saved?: Id[]; categories: R[]; subcategories?: R[]; occasions: R[]; collections: R[]; cities: R[]; couriers: R[]; settings: R;
   city_orders?: Record<string, number>;
 };
 
@@ -24,13 +24,14 @@ export function mapBootstrap(raw: Raw, role: Role): DB {
   const db = emptyDb();
   const sellerSlug = new Map<Id, string>();
   const catSlug = new Map<Id, string>();
-  for (const c of [...raw.categories, ...raw.collections]) catSlug.set(c.id, c.slug);
+  for (const c of [...raw.categories, ...(raw.subcategories ?? []), ...raw.collections]) catSlug.set(c.id, c.slug);
 
-  const catalogue = (rows: R[], key: "category" | "occasion" | "collection") => rows.map((c) => ({
+  const catalogue = (rows: R[], key: "category" | "subcategory" | "occasion" | "collection") => rows.map((c) => ({
     id: String(c.id), slug: c.slug, name: c.name, image: c.image ?? undefined, icon: c.icon ?? undefined, active: !!c.visible,
-    count: (raw.products ?? []).filter((p) => (key === "occasion" ? (p.occasions ?? []).includes(c.slug) : key === "category" ? p.category_id === c.id : p.collection_id === c.id)).length,
+    parent: c.parent_id ? catSlug.get(c.parent_id) : undefined, menuSort: c.menu_sort ?? undefined,
+    count: (raw.products ?? []).filter((p) => (key === "occasion" ? (p.occasions ?? []).includes(c.slug) : key === "category" ? p.category_id === c.id : key === "subcategory" ? p.subcategory_id === c.id : p.collection_id === c.id)).length,
   }));
-  db.categories = catalogue(raw.categories, "category"); db.occasions = catalogue(raw.occasions, "occasion"); db.collections = catalogue(raw.collections, "collection");
+  db.categories = catalogue(raw.categories, "category"); db.subcategories = catalogue(raw.subcategories ?? [], "subcategory"); db.occasions = catalogue(raw.occasions, "occasion"); db.collections = catalogue(raw.collections, "collection");
 
   const st = raw.settings ?? {};
   db.settings = {
@@ -94,7 +95,7 @@ export function mapBootstrap(raw: Raw, role: Role): DB {
     const rv = rating.get(String(p.id));
     return {
       id: String(p.id), slug: p.slug, name: p.name, price: p.price, compareAt: p.compare_price ?? undefined, images: p.images ?? [],
-      category: catSlug.get(p.category_id) ?? "", occasions: p.occasions ?? [], collection: catSlug.get(p.collection_id), seller: sellerSlug.get(p.seller_id) ?? "",
+      category: catSlug.get(p.category_id) ?? "", subcategory: catSlug.get(p.subcategory_id) ?? undefined, stitch: p.stitch ?? undefined, pieces: p.pieces ?? undefined, season: p.season ?? undefined, occasions: p.occasions ?? [], collection: catSlug.get(p.collection_id), seller: sellerSlug.get(p.seller_id) ?? "",
       sizes, colors: p.colors ?? [], stock: (p.variants ?? []).reduce((t: number, v: R) => t + v.stock, 0), fabric: p.fabric ?? "", description: p.description ?? "",
       newArrival: !!p.new_arrival, createdAt: new Date(p.created_at).getTime(), sku: p.sku, sold: p.sold, views: p.views, featured: !!p.featured,
       status: p.status === "live" ? "active" : p.status === "rejected" ? "flagged" : p.status, rating: rv ? Math.round((rv.sum / rv.n) * 10) / 10 : 0, reviews: rv?.n ?? 0,
