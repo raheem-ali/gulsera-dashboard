@@ -9,17 +9,17 @@ import { num } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
 import { Card, PageHeader, StatCard } from "@/components/ui/Surface";
 import { DataTable, type Column } from "@/components/ui/DataTable";
-import { Field, Input, Segmented, Select, Toggle } from "@/components/ui/Form";
+import { Field, ImageUpload, Input, Segmented, Select, Toggle } from "@/components/ui/Form";
 import { Modal, ConfirmDialog, Menu } from "@/components/ui/Overlay";
 import { EmptyState, useToast, useDemoLoading } from "@/components/ui/Feedback";
 import { Thumb, stagger } from "@/components/ui/Bits";
-import { IMAGE_CHOICES, logAudit, slugify } from "@/components/admin2/helpers";
+import { logAudit, slugify } from "@/components/admin2/helpers";
 
 type Kind = "categories" | "subcategories" | "occasions" | "collections";
 const KINDS: Record<Kind, { label: string; one: string; text: string; image: boolean; sub?: boolean }> = {
   categories: { label: "Categories", one: "category", text: "The main way shoppers browse: kurtis, abayas, winter wear and so on.", image: true },
   subcategories: { label: "Subcategories", one: "subcategory", text: "The second level under a category: for example Kurtis and Pret under Ready to Wear.", image: false, sub: true },
-  occasions: { label: "Occasions", one: "occasion", text: "Shop-by-occasion filters shown on the storefront and in search.", image: false },
+  occasions: { label: "Occasions", one: "occasion", text: "Shop-by-occasion filters shown on the storefront and in search.", image: true },
   collections: { label: "Collections", one: "collection", text: "Curated edits that appear on the home page and in the shop-all menu.", image: true },
 };
 const ICONS = ["calendar", "briefcase", "party", "palm", "rings", "moon", "gift", "sun"];
@@ -58,7 +58,7 @@ export default function CataloguePage({ params }: { params: { kind: string } }) 
       { key: "menu", header: "In menu", hide: "md", sortable: true, value: (r: CatalogueItem) => r.menuSort ?? 999, cell: (r: CatalogueItem) => <span className="text-gs-muted">{r.menuSort === undefined ? "No" : `Position ${r.menuSort + 1}`}</span> } as Column<CatalogueItem>,
     ] : []),
     { key: "count", header: "Products", sortable: true, value: (r) => r.count, cell: (r) => <span className="tabular-nums">{r.count}</span>, hide: "sm" },
-    ...(meta.sub || kind === "categories" ? [] : [{ key: "icon", header: "Icon", hide: "md", cell: (r: CatalogueItem) => <span className="text-gs-muted">{r.icon ?? "Photo"}</span> } as Column<CatalogueItem>]),
+    ...(meta.sub || meta.image ? [] : [{ key: "icon", header: "Icon", hide: "md", cell: (r: CatalogueItem) => <span className="text-gs-muted">{r.icon ?? "Photo"}</span> } as Column<CatalogueItem>]),
     { key: "active", header: "Visible on store", cell: (r) => <Toggle checked={r.active} onChange={(v) => { patch(kind, r.id, { active: v } as Partial<CatalogueItem>); toast({ title: v ? `${r.name} is visible` : `${r.name} is hidden`, body: "Shoppers will see the change on the next page load." }); logAudit(v ? "Showed " + meta.one : "Hid " + meta.one, r.name); }} /> },
     { key: "actions", header: "", align: "right", cell: (r) => (
       <Menu label={`Actions for ${r.name}`} trigger={<span className="grid h-9 w-9 place-items-center rounded-xl hover:bg-gs-ivory"><Pencil className="h-4 w-4" /></span>}
@@ -101,7 +101,7 @@ function EditModal({ open, item, kind, onClose }: { open: boolean; item: Catalog
   const [menuPos, setMenuPos] = useState(String((item?.menuSort ?? db.categories.filter((c) => c.menuSort !== undefined).length) + 1));
   const [name, setName] = useState(item?.name ?? "");
   const [slug, setSlug] = useState(item?.slug ?? "");
-  const [image, setImage] = useState(item?.image ?? IMAGE_CHOICES[7].v);
+  const [image, setImage] = useState(item?.image ?? "");
   const [icon, setIcon] = useState(item?.icon ?? ICONS[0]);
   const [active, setActive] = useState(item?.active ?? true);
   const [touched, setTouched] = useState(false);
@@ -133,12 +133,7 @@ function EditModal({ open, item, kind, onClose }: { open: boolean; item: Catalog
         {meta.sub && <Field label="Category" hint="The main category this sits under."><Select value={parent} onChange={(e) => setParent(e.target.value)}>{db.categories.map((c) => <option key={c.id} value={c.slug}>{c.name}</option>)}</Select></Field>}
         <Field label="Link name" hint="Used in the storefront address, for example /explore?category=winter-wear."><Input value={slug} onChange={(e) => setSlug(slugify(e.target.value))} prefix="/" /></Field>
         {meta.image ? (
-          <Field label="Picture">
-            <div className="flex items-center gap-3">
-              <Thumb src={image} className="h-16 w-16" />
-              <Select value={image} onChange={(e) => setImage(e.target.value)}>{IMAGE_CHOICES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</Select>
-            </div>
-          </Field>
+          <ImageUpload label="Picture" hint="Shown on the website. Upload a photo from your device." value={image} onChange={setImage} shape="square" />
         ) : meta.sub ? null : (
           <Field label="Icon"><Select value={icon} onChange={(e) => setIcon(e.target.value)}>{ICONS.map((i) => <option key={i} value={i}>{i}</option>)}</Select></Field>
         )}

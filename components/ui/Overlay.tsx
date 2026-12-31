@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { X } from "lucide-react";
@@ -84,35 +84,57 @@ export function ConfirmDialog({ open, onClose, onConfirm, title, text, confirmLa
 export type MenuItem = { label: string; icon?: React.ReactNode; onClick?: () => void; href?: string; danger?: boolean; divider?: boolean };
 export function Menu({ trigger, items, align = "right", label = "Open menu" }: { trigger: React.ReactNode; items: MenuItem[]; align?: "left" | "right"; label?: string }) {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const [mounted, setMounted] = useState(false);
+  const [pos, setPos] = useState<{ top: number; left?: number; right?: number }>({ top: 0 });
+  const btn = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  useEffect(() => setMounted(true), []);
+
+  // The list is drawn on top of the page (not inside the table), so a table's scroll area can never cut it off.
+  // It opens downwards, or upwards when there is not enough room below.
+  const place = () => {
+    const b = btn.current?.getBoundingClientRect();
+    if (!b) return;
+    const h = items.length * 38 + items.filter((it) => it.divider).length * 9 + 16;
+    const top = window.innerHeight - b.bottom < h + 16 && b.top > h + 16 ? b.top - h - 8 : b.bottom + 8;
+    setPos(align === "right" ? { top, right: Math.max(8, window.innerWidth - b.right) } : { top, left: Math.max(8, b.left) });
+  };
+  useLayoutEffect(() => { if (open) place(); }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!open) return;
-    const h = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
+    const h = (e: MouseEvent) => { const t = e.target as Node; if (!btn.current?.contains(t) && !panel.current?.contains(t)) setOpen(false); };
     const k = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const close = () => setOpen(false);
     document.addEventListener("mousedown", h);
     document.addEventListener("keydown", k);
-    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); };
+    window.addEventListener("resize", close);
+    window.addEventListener("scroll", close, true);
+    return () => { document.removeEventListener("mousedown", h); document.removeEventListener("keydown", k); window.removeEventListener("resize", close); window.removeEventListener("scroll", close, true); };
   }, [open]);
+
   return (
-    <div ref={ref} className="relative inline-block">
-      <button type="button" aria-label={label} aria-expanded={open} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-gs-pink/40">{trigger}</button>
-      <AnimatePresence>
-        {open && (
-          <motion.div role="menu" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14 }}
-            className={cn("absolute top-full z-50 mt-2 min-w-[200px] origin-top overflow-hidden rounded-2xl border border-gs-line bg-white py-1.5 shadow-pop", align === "right" ? "right-0" : "left-0")}>
-            {items.map((it, i) => {
-              const cls = cn("flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13.5px] transition hover:bg-gs-blush/60", it.danger ? "text-gs-red" : "text-gs-ink");
-              return (
-                <div key={i}>
-                  {it.divider && <div className="my-1 h-px bg-gs-line" />}
-                  {it.href ? <Link role="menuitem" href={it.href} className={cls} onClick={() => setOpen(false)}>{it.icon}{it.label}</Link>
-                    : <button role="menuitem" type="button" className={cls} onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick?.(); }}>{it.icon}{it.label}</button>}
-                </div>
-              );
-            })}
-          </motion.div>
-        )}
-      </AnimatePresence>
+    <div className="relative inline-block">
+      <button ref={btn} type="button" aria-label={label} aria-expanded={open} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); setOpen((v) => !v); }} className="rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-gs-pink/40">{trigger}</button>
+      {mounted && createPortal(
+        <AnimatePresence>
+          {open && (
+            <motion.div ref={panel} role="menu" initial={{ opacity: 0, y: -6, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4, scale: 0.98 }} transition={{ duration: 0.14 }}
+              style={{ position: "fixed", top: pos.top, left: pos.left, right: pos.right }}
+              className="z-[70] min-w-[200px] origin-top overflow-hidden rounded-2xl border border-gs-line bg-white py-1.5 shadow-pop">
+              {items.map((it, i) => {
+                const cls = cn("flex w-full items-center gap-2.5 px-3.5 py-2 text-left text-[13.5px] transition hover:bg-gs-blush/60", it.danger ? "text-gs-red" : "text-gs-ink");
+                return (
+                  <div key={i}>
+                    {it.divider && <div className="my-1 h-px bg-gs-line" />}
+                    {it.href ? <Link role="menuitem" href={it.href} className={cls} onClick={() => setOpen(false)}>{it.icon}{it.label}</Link>
+                      : <button role="menuitem" type="button" className={cls} onClick={(e) => { e.stopPropagation(); setOpen(false); it.onClick?.(); }}>{it.icon}{it.label}</button>}
+                  </div>
+                );
+              })}
+            </motion.div>
+          )}
+        </AnimatePresence>, document.body)}
     </div>
   );
 }

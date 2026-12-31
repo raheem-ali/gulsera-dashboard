@@ -2,7 +2,7 @@
 
 import { upload } from "@/lib/api";
 
-import { useId } from "react";
+import { useId, useState } from "react";
 import { motion } from "framer-motion";
 import { Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -153,6 +153,41 @@ export function ImageDrop({ images, onChange, max = 5 }: { images: string[]; onC
           <span className="flex flex-col items-center gap-1 text-[12px] font-medium"><ImagePlus className="h-6 w-6" strokeWidth={1.5} />Add photo</span>
         </label>
       )}
+    </div>
+  );
+}
+
+/** One picture, uploaded from the person's device. Shows what is set now, with Replace and Remove. */
+export function ImageUpload({ label, hint, value, onChange, shape = "square" }: { label: string; hint?: string; value?: string; onChange: (url: string) => void; shape?: "square" | "wide" | "portrait" }) {
+  const [busy, setBusy] = useState(false);
+  const id = useId();
+  const ratio = shape === "wide" ? "aspect-[16/7] max-w-[420px]" : shape === "portrait" ? "aspect-[4/5] max-w-[220px]" : "aspect-square max-w-[220px]";
+  const pick = async (file?: File) => {
+    if (!file) return;
+    setBusy(true);
+    try { const body = new FormData(); body.append("file", file); onChange((await upload(body)).url); } catch { /* the toast from the failed upload is enough */ }
+    setBusy(false);
+  };
+  return (
+    <div>
+      <p className="mb-1.5 text-[13px] font-medium text-gs-ink">{label}</p>
+      <div className={cn("relative w-full overflow-hidden rounded-2xl border border-gs-line bg-gs-ivory", ratio)}>
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="h-full w-full object-cover object-top" />
+        ) : (
+          <label htmlFor={id} className="grid h-full w-full cursor-pointer place-items-center border-2 border-dashed border-gs-border text-center text-gs-muted transition hover:border-gs-pink hover:bg-gs-blush/40">
+            <span className="flex flex-col items-center gap-1 px-3 text-[12.5px] font-medium"><ImagePlus className="h-6 w-6" strokeWidth={1.5} />{busy ? "Uploading..." : "Upload a photo"}</span>
+          </label>
+        )}
+        {busy && value && <div className="absolute inset-0 grid place-items-center bg-white/70 text-[12.5px] font-medium">Uploading...</div>}
+      </div>
+      <div className="mt-2 flex items-center gap-3 text-[13px] font-semibold">
+        <label htmlFor={id} className="cursor-pointer text-gs-pink hover:underline">{value ? "Replace photo" : "Choose from your device"}</label>
+        {value && <button type="button" onClick={() => onChange("")} className="text-gs-muted hover:text-gs-red hover:underline">Remove</button>}
+      </div>
+      <input id={id} type="file" accept="image/*" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; void pick(file); }} />
+      {hint && <p className="mt-1 text-[12px] text-gs-muted">{hint}</p>}
     </div>
   );
 }

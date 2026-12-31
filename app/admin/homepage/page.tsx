@@ -8,7 +8,7 @@ import type { Campaign, HeroSlide } from "@/lib/types";
 import { cn, fmtDate, money, num } from "@/lib/utils";
 import { Button, IconButton } from "@/components/ui/Button";
 import { Card, CardHeader, PageHeader, StatCard } from "@/components/ui/Surface";
-import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Form";
+import { Field, ImageUpload, Input, Select, Textarea, Toggle } from "@/components/ui/Form";
 import { ConfirmDialog, Modal } from "@/components/ui/Overlay";
 import { StatusBadge, useToast, EmptyState } from "@/components/ui/Feedback";
 import { Thumb, stagger } from "@/components/ui/Bits";
@@ -173,7 +173,7 @@ function SlideModal({ open, item, onClose }: { open: boolean; item: HeroSlide | 
           <Field label="Small heading"><Input value={f.kicker} onChange={(e) => set("kicker", e.target.value)} /></Field>
           <Field label="Title" hint="Press Enter for a second line."><Textarea rows={2} value={f.title} onChange={(e) => set("title", e.target.value)} /></Field>
           <Field label="Description"><Input value={f.copy} onChange={(e) => set("copy", e.target.value)} /></Field>
-          <Field label="Picture"><Select value={f.image} onChange={(e) => set("image", e.target.value)}>{IMAGE_CHOICES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</Select></Field>
+          <ImageUpload label="Picture" hint="A wide photo with space on the left for the text works best." value={f.image} onChange={(v) => set("image", v)} shape="wide" />
           <Field label="Button link"><Input value={f.href} onChange={(e) => set("href", e.target.value)} /></Field>
           <Toggle checked={f.active} onChange={(v) => set("active", v)} label="Show on the home page" />
         </div>
@@ -205,7 +205,7 @@ function CampaignModal({ open, item, onClose }: { open: boolean; item: Campaign 
           <Field label="Starts"><Input type="date" value={day(f.starts)} onChange={(e) => set("starts", e.target.value)} /></Field>
           <Field label="Ends"><Input type="date" value={day(f.ends)} onChange={(e) => set("ends", e.target.value)} /></Field>
         </div>
-        <Field label="Banner picture"><div className="flex items-center gap-3"><Thumb src={f.image} className="h-14 w-20" /><Select value={f.image} onChange={(e) => set("image", e.target.value)}>{IMAGE_CHOICES.map((c) => <option key={c.v} value={c.v}>{c.l}</option>)}</Select></div></Field>
+        <ImageUpload label="Banner picture" value={f.image} onChange={(v) => set("image", v)} shape="wide" />
       </div>
     </Modal>
   );
